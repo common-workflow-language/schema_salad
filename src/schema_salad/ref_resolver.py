@@ -20,6 +20,7 @@ from rdflib.graph import Graph
 from rdflib.namespace import OWL, RDF, RDFS
 from rdflib.plugin import PluginException
 from rdflib.plugins.parsers.notation3 import BadSyntax
+from rdflib.term import Node
 from rdflib.util import guess_format
 from ruamel.yaml.comments import CommentedMap, CommentedSeq, LineCol
 from ruamel.yaml.error import MarkedYAMLError
@@ -274,7 +275,7 @@ class Loader:
             return self.rvocab[url]
         return url
 
-    def _add_properties(self, s: str) -> None:
+    def _add_properties(self, s: Node) -> None:
         for _, _, rng in self.graph.triples((s, RDFS.range, None)):
             literal = (
                 str(rng).startswith("http://www.w3.org/2001/XMLSchema#")

@@ -25,21 +25,21 @@ else:
     from typing_extensions import Self
 
 import copy
-from collections.abc import MutableSequence, Sequence, MutableMapping
+from collections.abc import MutableMapping, MutableSequence, Sequence
 from io import StringIO
 from itertools import chain
-from typing import Any, Final, cast, Generic
+from typing import Any, Final, Generic, cast
 from urllib.parse import urldefrag, urlsplit, urlunsplit
 
 from ruamel.yaml.comments import CommentedMap
 
-from schema_salad.exceptions import ValidationException, SchemaSaladException
+from schema_salad.exceptions import SchemaSaladException, ValidationException
 from schema_salad.runtime import (
+    Loader,
     LoadingOptions,
+    SaveableType,
     convert_typing,
     extract_type,
-    SaveableType,
-    Loader,
 )
 from schema_salad.sourceline import SourceLine, add_lc_filename
 from schema_salad.utils import yaml_no_ts  # requires schema-salad v8.2+

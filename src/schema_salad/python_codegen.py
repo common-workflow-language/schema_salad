@@ -5,7 +5,7 @@ from collections.abc import MutableSequence
 from importlib.resources import files
 from io import StringIO
 from types import ModuleType
-from typing import Final, Any, IO
+from typing import IO, Any, Final
 
 try:
     black: ModuleType | None

@@ -19,6 +19,7 @@ from schema_salad.utils import (
     json_dumps,
     yaml_no_ts,
 )
+
 from . import _logger, jsonld_context, ref_resolver, validate
 from .avro.schema import Names, SchemaParseException, is_subtype, make_avsc_object
 from .exceptions import (

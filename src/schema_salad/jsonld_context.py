@@ -156,7 +156,7 @@ def process_type(
                 if ns[0:-1] in namespaces:
                     propnode = namespaces[ns[0:-1]][ln]
                 else:
-                    propnode = URIRef(v)
+                    propnode = URIRef(str(v))
 
                 g.add((propnode, RDF.type, RDF.Property))
                 g.add((propnode, RDFS.domain, classnode))
