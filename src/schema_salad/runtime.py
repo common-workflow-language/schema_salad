@@ -14,7 +14,7 @@ import tempfile
 import xml.sax  # nosec
 from abc import ABCMeta, abstractmethod
 from collections.abc import MutableMapping, MutableSequence
-from typing import Any, Final, TypeAlias, cast, TypeVar
+from typing import Any, Final, TypeAlias, TypeVar, cast
 from urllib.parse import quote, urlparse, urlsplit
 from urllib.request import pathname2url
 

@@ -103,10 +103,10 @@ codespell:
 
 ## format                 : check/fix all code indentation and formatting (runs black)
 format:
-	black --force-exclude metaschema.py --exclude _version.py src/schema_salad mypy-stubs
+	black --force-exclude src/schema_salad/metaschema.py --exclude _version.py src/schema_salad mypy-stubs
 
 format-check:
-	black --diff --check --force-exclude metaschema.py --exclude _version.py src/schema_salad mypy-stubs
+	black --diff --check --force-exclude src/schema_salad/metaschema.py --exclude _version.py src/schema_salad mypy-stubs
 
 ## pylint                 : run static code analysis on Python code
 pylint: $(PYSOURCES)
