@@ -125,7 +125,7 @@ def run_go(target: Path, *args: str) -> None:
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-def test_metaschema_gen(tmp_path: Path) -> None:
+def test_meta_schema_gen(tmp_path: Path) -> None:
     """End to end test of Go generator using the metaschema."""
     metaschema = Path(str(get_data("metaschema/metaschema.yml"))).parent
     go_codegen(str(metaschema / "metaschema.yml"), tmp_path)
