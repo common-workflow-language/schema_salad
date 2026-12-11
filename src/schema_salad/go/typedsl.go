@@ -81,13 +81,10 @@ func expandArray(position *yaml.Node, name string, ctx *parseContext, rules dslR
 	if err != nil {
 		return nil, err
 	}
-	array := *position
-	array.Kind, array.Tag, array.Value, array.Style = yaml.MappingNode, "!!map", "", 0
-	array.Content = []*yaml.Node{
+	return mappingNode(position,
 		stringNode(position, "type"), stringNode(position, "array"),
 		stringNode(position, "items"), items,
-	}
-	return &array, nil
+	), nil
 }
 
 func expandTerm(position *yaml.Node, name string, ctx *parseContext, rules dslRules) (*yaml.Node, error) {

@@ -30,8 +30,7 @@ func mapEntry(key *yaml.Node, value *yaml.Node, subject string, predicate string
 		if predicate == "" {
 			return nil, errors.New("No mapPredicate")
 		}
-		entry.Kind, entry.Tag = yaml.MappingNode, "!!map"
-		entry.Content = []*yaml.Node{stringNode(key, predicate), value}
+		entry = *mappingNode(value, stringNode(key, predicate), value)
 	}
 	entry.Content = append(withoutKey(entry.Content, subject), stringNode(key, subject), key)
 	return &entry, nil

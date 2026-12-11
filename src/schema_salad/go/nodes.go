@@ -21,3 +21,13 @@ func sequenceNode(position *yaml.Node, content ...*yaml.Node) *yaml.Node {
 		Column:  position.Column,
 	}
 }
+
+func mappingNode(position *yaml.Node, content ...*yaml.Node) *yaml.Node {
+	return &yaml.Node{
+		Kind:    yaml.MappingNode,
+		Tag:     "!!map",
+		Content: content,
+		Line:    position.Line,
+		Column:  position.Column,
+	}
+}
