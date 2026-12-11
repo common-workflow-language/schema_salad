@@ -29,6 +29,18 @@ def test_basket_gen(tmp_path: Path) -> None:
     check_go(tmp_path, "tests/go_tests/basket_test.go")
 
 
+def test_id_gen(tmp_path: Path) -> None:
+    """End to end test of Go generator using a schema with identifiers."""
+    go_codegen("tests/go_tests/id.yml", tmp_path)
+    check_go(tmp_path, "tests/go_tests/id_test.go")
+
+
+def test_inherited_attributes_gen(tmp_path: Path) -> None:
+    """End to end test of Go generator using a schema with an overridden field."""
+    go_codegen("tests/inherited-attributes.yml", tmp_path)
+    check_go(tmp_path, "tests/go_tests/inherited_test.go")
+
+
 def check_go(target: Path, go_test: str) -> None:
     """Check the formatting of the generated package and run the given Go test."""
     shutil.copy(get_data(go_test), target)

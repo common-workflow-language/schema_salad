@@ -23,5 +23,9 @@ func LoadDocumentBytes(data []byte, file string) (any, error) {
 	if len(document.Content) == 0 {
 		return nil, errors.New(file + ": empty document")
 	}
-	return rootLoader(document.Content[0], &loadContext{file: file})
+	uri, err := documentURI(file)
+	if err != nil {
+		return nil, err
+	}
+	return rootLoader(document.Content[0], &loadContext{file: file, baseURI: uri, docRoot: uri})
 }

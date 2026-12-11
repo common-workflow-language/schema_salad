@@ -119,7 +119,7 @@ class GoField(NamedTuple):
     key: str
     loader: TypeDef
     comment: str
-    optional: bool
+    helper: str
 
 
 def doc_to_comment(uri: str, summary: str, doc: str | list[str] | None, indent: str = "") -> str:
@@ -162,8 +162,8 @@ def struct(name: str, comment: str, fields: list[GoField]) -> str:
 def record_loader(name: str, fields: list[GoField]) -> str:
     """Return the loader function for a given record."""
     loads = "".join(
-        f"\tvalue.{field.name} = {'optional' if field.optional else 'required'}Field"
-        f'(reader, "{field.key}", {field.loader.name})\n'
+        f'\tvalue.{field.name} = {field.helper}(reader, "{field.key}"'
+        f"{f', {field.loader.name}' if field.loader.name else ''})\n"
         for field in fields
     )
     return (
@@ -307,6 +307,12 @@ class GoCodeGen(CodeGenBase):
         optional: bool,
     ) -> None:
         """Output the code to handle the given ID field."""
+        key = shortname(name)
+        nullable = optional or fieldtype.name.startswith("loadOptional")
+        helper = "optionalID" if nullable else "requiredID"
+        comment = doc_to_comment(name, "Property", doc, "\t")
+        type_def = primitive("", "string")
+        self.fields.append(GoField(exported_name(key), key, type_def, comment, helper))
 
     def declare_field(
         self,
@@ -320,7 +326,8 @@ class GoCodeGen(CodeGenBase):
         key = shortname(name)
         comment = doc_to_comment(name, "Property", doc, "\t")
         nullable = optional or fieldtype.name.startswith("loadOptional")
-        self.fields.append(GoField(exported_name(key), key, fieldtype, comment, nullable))
+        helper = "optionalField" if nullable else "requiredField"
+        self.fields.append(GoField(exported_name(key), key, fieldtype, comment, helper))
 
     def end_class(self, classname: str, field_names: list[str]) -> None:
         """Signal that we are done with this class."""

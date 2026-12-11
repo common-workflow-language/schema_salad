@@ -10,6 +10,7 @@ import (
 type recordReader struct {
 	node     *yaml.Node
 	ctx      *loadContext
+	docRoot  string
 	values   map[string]*yaml.Node
 	keys     []*yaml.Node
 	known    []string
@@ -22,9 +23,10 @@ func newRecordReader(node *yaml.Node, ctx *loadContext) (*recordReader, error) {
 		return nil, newError(node, ctx, "expected an object, got "+describe(node))
 	}
 	reader := &recordReader{
-		node:   node,
-		ctx:    ctx,
-		values: map[string]*yaml.Node{},
+		node:    node,
+		ctx:     ctx.nested(),
+		docRoot: ctx.docRoot,
+		values:  map[string]*yaml.Node{},
 	}
 	for i := 0; i+1 < len(node.Content); i += 2 {
 		key := node.Content[i]
@@ -57,6 +59,36 @@ func optionalField[T any](r *recordReader, name string, load loader[T]) T {
 		r.failures = append(r.failures, newError(node, r.ctx, "the `"+name+"` field is not valid because:", err))
 	}
 	return value
+}
+
+func optionalID(r *recordReader, name string) string {
+	r.known = append(r.known, name)
+	node, found := r.values[name]
+	if !found || isNull(node) {
+		if r.docRoot != "" {
+			return r.docRoot
+		}
+		return blankNode()
+	}
+	raw, err := loadString(node, r.ctx)
+	if err == nil {
+		raw, err = expandID(raw, r.ctx.baseURI)
+	}
+	if err != nil {
+		r.failures = append(r.failures, newError(node, r.ctx, "the `"+name+"` field is not valid because:", err))
+		return ""
+	}
+	r.ctx.baseURI = raw
+	return raw
+}
+
+func requiredID(r *recordReader, name string) string {
+	if node, found := r.values[name]; (!found || isNull(node)) && r.docRoot == "" {
+		r.known = append(r.known, name)
+		r.failures = append(r.failures, newError(r.node, r.ctx, "missing "+name))
+		return ""
+	}
+	return optionalID(r, name)
 }
 
 func (r *recordReader) finish(typeName string) (map[string]any, error) {
