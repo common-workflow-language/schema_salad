@@ -131,6 +131,12 @@ def doc_to_comment(uri: str, summary: str, doc: str | list[str] | None, indent: 
     return "".join(f"{indent}// {line}".rstrip() + "\n" for line in lines)
 
 
+def interface(name: str, comment: str, parents: list[str]) -> str:
+    """Return the interface declaration for a given abstract record."""
+    members = "".join(f"\t{parent}\n" for parent in parents)
+    return f"{comment}type {name} interface {{\n{members}\tis{name}()\n}}\n"
+
+
 def enum(name: str, comment: str, symbols: dict[str, str]) -> str:
     """Return the type and constant declarations for a given enum."""
     width = max(map(len, symbols))
@@ -184,6 +190,9 @@ class GoCodeGen(CodeGenBase):
         self.package: Final = package_name(self.module)
         self.structs: Final[list[str]] = []
         self.enums: Final[dict[str, str]] = {}
+        self.parents: Final[dict[str, list[str]]] = {}
+        self.abstract_records: Final[set[str]] = set()
+        self.current_parents: list[str] = []
         self.record_loaders: Final[list[str]] = []
         self.fields: list[GoField] = []
         self.class_comment = ""
@@ -285,6 +294,7 @@ class GoCodeGen(CodeGenBase):
         """Produce the header for the given class."""
         self.fields = []
         self.current_class_is_abstract = abstract
+        self.current_parents = [exported_name(shortname(parent)) for parent in extends]
         self.class_comment = doc_to_comment(
             classname, "Auto-generated class implementation for", doc
         )
@@ -314,9 +324,13 @@ class GoCodeGen(CodeGenBase):
 
     def end_class(self, classname: str, field_names: list[str]) -> None:
         """Signal that we are done with this class."""
-        if self.current_class_is_abstract:
-            return
         name = exported_name(shortname(classname))
+        self.parents[name] = self.current_parents
+        if self.current_class_is_abstract:
+            self.abstract_records.add(name)
+            embedded = [p for p in self.current_parents if p in self.abstract_records]
+            self.structs.append(interface(name, self.class_comment, embedded))
+            return
         self.structs.append(struct(name, self.class_comment, self.fields))
         self.record_loaders.append(record_loader(name, self.fields))
 
@@ -345,9 +359,30 @@ class GoCodeGen(CodeGenBase):
         """Construct the TypeDef for secondary files."""
         return inner
 
+    def abstract_ancestors(self, name: str) -> list[str]:
+        """Return the abstract records that a given record inherits from."""
+        ancestors: dict[str, None] = {}
+        pending = list(self.parents.get(name, []))
+        while pending:
+            parent = pending.pop(0)
+            if parent in self.abstract_records:
+                ancestors[parent] = None
+            pending += self.parents.get(parent, [])
+        return list(ancestors)
+
+    def interface_methods(self) -> list[str]:
+        """Return the methods that make each record satisfy its interfaces."""
+        return [
+            f"func (*{name}) is{ancestor}() {{}}\n"
+            for name in self.parents
+            if name not in self.abstract_records
+            for ancestor in self.abstract_ancestors(name)
+        ]
+
     def epilogue(self, root_loader: TypeDef) -> None:
         """Trigger to generate the epilouge code."""
         composed = [function(loader) for loader in self.collected_types.values() if loader.init]
         root = f"var rootLoader = erase({root_loader.name})\n"
-        self.write_source("types.go", self.structs + list(self.enums.values()))
+        declarations = self.structs + list(self.enums.values()) + self.interface_methods()
+        self.write_source("types.go", declarations)
         self.write_source("loaders.go", self.record_loaders + composed + [root])
