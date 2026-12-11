@@ -19,8 +19,12 @@ func TestLoadRecord(t *testing.T) {
 
 func TestInvalidRecord(t *testing.T) {
 	cases := map[string]string{
-		"name: a\ncount: two\nratio: 1.5\nactive: true\nscores: []\n":         "bad.yml:2:8: the `count` field is not valid because:",
-		"name: a\nratio: 1.5\nactive: true\nscores: []\n":                     "missing required field `count`",
+		"name: a\ncount: two\nratio: 1.5\nactive: true\nscores: []\n": "bad.yml:2:8: the `count` field is not valid because:",
+		"name: a\nratio: 1.5\nactive: true\nscores: []\n":             "missing required field `count`",
+		"name: a\ncount: 2\nratio: 1.5\nactive: true\nscores: 1\n":    "Value is a int, but valid type for this field is an array.",
+		"name: a\ncount: 2\nratio: 1.5\nactive: true\nscores: [x]\n":  "array item is invalid because",
+		"name: 5\ncount: 2\nratio: 1.5\nactive: true\nscores: []\n":   "Expected a str but got int",
+		"- 1\n": "Value is a int, but valid type for this field is an object.",
 		"name: a\ncount: 2\nratio: 1.5\nactive: true\nscores: []\nextra: 1\n": "invalid field `extra`, expected one of: `name`",
 	}
 	for document, message := range cases {

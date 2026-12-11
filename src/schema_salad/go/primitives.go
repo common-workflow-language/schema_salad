@@ -18,7 +18,7 @@ func loadScalar[T any](node *yaml.Node, ctx *loadContext, expected string, tags 
 			return value, nil
 		}
 	}
-	return value, newError(node, ctx, "expected "+expected+", got "+describe(node))
+	return value, newError(node, ctx, "Expected a "+expected+" but got "+describe(node))
 }
 
 func loadString(node *yaml.Node, ctx *loadContext) (string, error) {
@@ -26,7 +26,7 @@ func loadString(node *yaml.Node, ctx *loadContext) (string, error) {
 	if node.Kind == yaml.ScalarNode && node.ShortTag() == "!!timestamp" {
 		return node.Value, nil
 	}
-	return loadScalar[string](node, ctx, "string", "!!str")
+	return loadScalar[string](node, ctx, "str", "!!str")
 }
 
 func loadInt(node *yaml.Node, ctx *loadContext) (int32, error) {
@@ -34,7 +34,7 @@ func loadInt(node *yaml.Node, ctx *loadContext) (int32, error) {
 }
 
 func loadLong(node *yaml.Node, ctx *loadContext) (int64, error) {
-	return loadScalar[int64](node, ctx, "long", "!!int")
+	return loadScalar[int64](node, ctx, "int", "!!int")
 }
 
 func loadFloat(node *yaml.Node, ctx *loadContext) (float64, error) {
@@ -42,7 +42,7 @@ func loadFloat(node *yaml.Node, ctx *loadContext) (float64, error) {
 }
 
 func loadBool(node *yaml.Node, ctx *loadContext) (bool, error) {
-	return loadScalar[bool](node, ctx, "boolean", "!!bool")
+	return loadScalar[bool](node, ctx, "bool", "!!bool")
 }
 
 func loadEnum[T ~string](node *yaml.Node, ctx *loadContext, symbols ...T) (T, error) {
@@ -63,5 +63,5 @@ func loadNull(node *yaml.Node, ctx *loadContext) (any, error) {
 	if node.Kind == yaml.ScalarNode && node.ShortTag() == "!!null" {
 		return nil, nil
 	}
-	return nil, newError(node, ctx, "expected null, got "+describe(node))
+	return nil, newError(node, ctx, "Expected a null but got "+describe(node))
 }
