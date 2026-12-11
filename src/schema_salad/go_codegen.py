@@ -122,7 +122,8 @@ class GoField(NamedTuple):
 
     name: str
     key: str
-    loader: TypeDef
+    go_type: str
+    loader: str
     comment: str
     helper: str
 
@@ -159,7 +160,7 @@ def function(loader: TypeDef) -> str:
 
 def struct(name: str, comment: str, fields: list[GoField]) -> str:
     """Return the struct declaration for a given record."""
-    members = [f"{f.comment}\t{f.name} {f.loader.instance_type}\n" for f in fields]
+    members = [f"{f.comment}\t{f.name} {f.go_type}\n" for f in fields]
     body = "\n".join(members + ["\tExtensionFields map[string]any\n"])
     return f"{comment}type {name} struct {{\n{body}}}\n"
 
@@ -177,8 +178,8 @@ def field_arguments(field: GoField, class_name: str) -> str:
     arguments = ["reader", f'"{field.key}"']
     if field.helper == "classField":
         arguments.append(f'"{class_name}"')
-    if field.loader.name:
-        arguments.append(field.loader.name)
+    if field.loader:
+        arguments.append(field.loader)
     return ", ".join(arguments)
 
 
@@ -345,12 +346,9 @@ class GoCodeGen(CodeGenBase):
         optional: bool,
     ) -> None:
         """Output the code to handle the given ID field."""
-        key = shortname(name)
         nullable = optional or fieldtype.loader_type == NULLABLE
         helper = "optionalID" if nullable else "requiredID"
-        comment = doc_to_comment(name, "Property", doc, "\t")
-        type_def = primitive("", "string")
-        self.fields.append(GoField(self.safe_name(key), key, type_def, comment, helper))
+        self.add_field(name, "string", "", doc, helper)
 
     def declare_field(
         self,
@@ -361,13 +359,17 @@ class GoCodeGen(CodeGenBase):
         subscope: str | None,
     ) -> None:
         """Output the code to load the given field."""
-        key = shortname(name)
-        comment = doc_to_comment(name, "Property", doc, "\t")
         nullable = optional or fieldtype.loader_type == NULLABLE
         helper = "optionalField" if nullable else "requiredField"
-        if key == "class" and not nullable:
+        if shortname(name) == "class" and not nullable:
             helper = "classField"
-        self.fields.append(GoField(self.safe_name(key), key, fieldtype, comment, helper))
+        self.add_field(name, str(fieldtype.instance_type), fieldtype.name, doc, helper)
+
+    def add_field(self, name: str, go_type: str, loader: str, doc: str | None, helper: str) -> None:
+        """Add a field to the current class."""
+        key = shortname(name)
+        comment = doc_to_comment(name, "Property", doc, "\t")
+        self.fields.append(GoField(self.safe_name(key), key, go_type, loader, comment, helper))
 
     def end_class(self, classname: str, field_names: list[str]) -> None:
         """Signal that we are done with this class."""
