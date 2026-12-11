@@ -44,10 +44,14 @@ func (c *parseContext) term(link string) (string, error) {
 		return "", errors.New("Term '" + link + "' not in vocabulary")
 	}
 	for _, terms := range []map[string]string{c.namespaces, vocabulary} {
+		last := ""
 		for name, uri := range terms {
 			if uri == link {
-				return name, nil
+				last = max(last, name)
 			}
+		}
+		if last != "" {
+			return last, nil
 		}
 	}
 	return link, nil
