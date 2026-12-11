@@ -1,6 +1,8 @@
 package salad
 
 import (
+	"errors"
+
 	"go.yaml.in/yaml/v3"
 )
 
@@ -46,5 +48,35 @@ func importDocument(_ *yaml.Node, uri string, ctx *parseContext) (*yaml.Node, *p
 	if err != nil {
 		return nil, nil, err
 	}
-	return parseDocument(data, uri, uri, ctx.namespaces, ctx.fetcher)
+	root, child, err := parseDocument(data, uri, uri, ctx.namespaces, ctx.fetcher)
+	if err != nil || child.fileURI.Fragment == "" {
+		return root, child, err
+	}
+	if entry, base := findByID(root, child, child.baseURI, uri); entry != nil {
+		child.baseURI = base
+		return entry, child, nil
+	}
+	return nil, nil, errors.New("no entry with id " + uri)
+}
+
+func findByID(node *yaml.Node, ctx *parseContext, baseURI string, uri string) (*yaml.Node, string) {
+	node = resolveAlias(node)
+	childBase := baseURI
+	if id := fieldNode(node, "id"); id != nil {
+		scoped := *ctx
+		scoped.baseURI = baseURI
+		expanded, err := scoped.expand(id.Value, expansion{scopedID: true, refScope: noRefScope})
+		if err == nil && expanded == uri {
+			return node, baseURI
+		}
+		if err == nil {
+			childBase = expanded
+		}
+	}
+	for _, child := range node.Content {
+		if found, base := findByID(child, ctx, childBase, uri); found != nil {
+			return found, base
+		}
+	}
+	return nil, ""
 }
