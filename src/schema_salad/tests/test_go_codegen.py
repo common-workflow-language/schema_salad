@@ -59,6 +59,12 @@ def test_idmap_gen(tmp_path: Path) -> None:
     check_go(tmp_path, "tests/go_tests/idmap_test.go")
 
 
+def test_type_dsl_gen(tmp_path: Path) -> None:
+    """End to end test of Go generator using a schema with typeDSL."""
+    go_codegen("tests/go_tests/type_dsl.yml", tmp_path)
+    check_go(tmp_path, "tests/go_tests/type_dsl_test.go")
+
+
 def check_go(target: Path, go_test: str) -> None:
     """Check the formatting of the generated package and run the given Go test."""
     shutil.copy(get_data(go_test), target)
