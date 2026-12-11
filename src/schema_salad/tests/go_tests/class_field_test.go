@@ -38,3 +38,13 @@ func TestWrongClass(t *testing.T) {
 		}
 	}
 }
+
+func TestSharedTerm(t *testing.T) {
+	const uri = "https://example.com/shared"
+	ctx := &parseContext{namespaces: map[string]string{"first": uri, "second": uri, "third": uri}}
+	for range 100 {
+		if term, err := ctx.term(uri); err != nil || term != "third" {
+			t.Fatalf("unexpected term %q %v", term, err)
+		}
+	}
+}
