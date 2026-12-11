@@ -94,10 +94,19 @@ def array_of(item: TypeDef) -> TypeDef:
     )
 
 
+def map_of(value: TypeDef) -> TypeDef:
+    """Construct the TypeDef for the given map loader."""
+    return TypeDef(
+        f"loadMapOf{stem(value)}",
+        f"return parseMap(node, ctx, {value.name})",
+        instance_type=f"map[string]{value.instance_type}",
+    )
+
+
 def optional_of(item: TypeDef) -> TypeDef:
     """Construct the TypeDef for the given optional loader."""
     go_type = str(item.instance_type)
-    nilable = go_type == "any" or go_type.startswith(("*", "[]"))
+    nilable = go_type == "any" or go_type.startswith(("*", "[]", "map["))
     helper = "parseNullable" if nilable else "parseOptional"
     return TypeDef(
         f"loadOptional{stem(item)}",
@@ -310,6 +319,11 @@ class GoCodeGen(CodeGenBase):
                 return self.union_loader(type_declaration)
             case {"type": "array" | "https://w3id.org/cwl/salad#array", "items": items}:
                 return self.declare_type(array_of(self.type_loader(items)))
+            case {"type": "map" | "https://w3id.org/cwl/salad#map", "values": values, **rest}:
+                loader = self.declare_type(map_of(self.type_loader(values)))
+                if "name" not in rest:
+                    return loader
+                return self.alias_loader(str(rest["name"]), loader)
             case {"type": "record" | "https://w3id.org/cwl/salad#record", "name": name}:
                 classname = self.safe_name(shortname(name))
                 return self.declare_type(primitive(f"load{classname}", f"*{classname}"))
@@ -327,6 +341,16 @@ class GoCodeGen(CodeGenBase):
                 return self.collected_types[f"load{self.safe_name(shortname(decl))}"]
             case _:
                 raise SchemaException(f"Unsupported type {type_declaration!r}")
+
+    def alias_loader(self, name: str, inner: TypeDef) -> TypeDef:
+        """Construct the TypeDef for a named type of another loader."""
+        return self.declare_type(
+            TypeDef(
+                f"load{self.safe_name(shortname(name))}",
+                f"return {inner.name}(node, ctx)",
+                instance_type=inner.instance_type,
+            )
+        )
 
     def enum_loader(self, name: str, symbols: list[str], doc: str | list[str] | None) -> TypeDef:
         """Construct the TypeDef for the given enum loader."""

@@ -1,0 +1,18 @@
+$base: "https://example.com/map#"
+$namespaces:
+  sld: "https://w3id.org/cwl/salad#"
+$graph:
+  - name: Scores
+    type: map
+    values: int
+  - name: Labels
+    type: map
+    values: string
+  - name: Table
+    type: record
+    documentRoot: true
+    fields:
+      - name: scores
+        type: Scores
+      - name: labels
+        type: Labels

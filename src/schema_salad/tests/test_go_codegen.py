@@ -118,3 +118,9 @@ def test_metaschema_gen(tmp_path: Path) -> None:
         if source.suffix in (".yml", ".md"):
             shutil.copy(source, tmp_path)
     check_go(tmp_path, "tests/go_tests/metaschema_test.go")
+
+
+def test_map_gen(tmp_path: Path) -> None:
+    """End to end test of Go generator using a schema with map types."""
+    go_codegen("tests/go_tests/map.yml", tmp_path)
+    check_go(tmp_path, "tests/go_tests/map_test.go")
