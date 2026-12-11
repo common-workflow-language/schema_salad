@@ -1,6 +1,8 @@
 package salad
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -25,5 +27,22 @@ func TestResolvedLink(t *testing.T) {
 	_, err = LoadDocumentBytes([]byte("target: gone.yml\n"), file)
 	if err == nil || !strings.Contains(err.Error(), "contains undefined reference to `"+base+"/gone.yml`") {
 		t.Fatalf("unexpected error %v", err)
+	}
+}
+
+func TestLinkCheckedOnce(t *testing.T) {
+	requests := 0
+	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		requests++
+	}))
+	defer server.Close()
+	document := []byte("target: " + server.URL + "/there\n")
+	for range 2 {
+		if _, err := LoadDocumentBytes(document, "link.yml"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if requests != 1 {
+		t.Fatalf("expected one request, got %d", requests)
 	}
 }
