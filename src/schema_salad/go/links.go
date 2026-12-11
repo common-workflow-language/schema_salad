@@ -6,11 +6,14 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"time"
 
 	"go.yaml.in/yaml/v3"
 )
 
 var reachableLinks sync.Map
+
+var httpClient = &http.Client{Timeout: 30 * time.Second}
 
 type linkRules struct {
 	expansion
@@ -74,7 +77,7 @@ func reachable(link string) bool {
 	if _, found := reachableLinks.Load(link); found {
 		return true
 	}
-	response, err := http.Head(link)
+	response, err := httpClient.Head(link)
 	if err != nil {
 		return false
 	}

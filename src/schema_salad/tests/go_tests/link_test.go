@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestResolvedLink(t *testing.T) {
@@ -44,5 +45,27 @@ func TestLinkCheckedOnce(t *testing.T) {
 	}
 	if requests != 1 {
 		t.Fatalf("expected one request, got %d", requests)
+	}
+}
+
+func TestDefaultTimeout(t *testing.T) {
+	if httpClient.Timeout <= 0 {
+		t.Fatal("expected HTTP requests to time out")
+	}
+}
+
+func TestStalledServer(t *testing.T) {
+	release := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		<-release
+	}))
+	defer server.Close()
+	defer close(release)
+	previous := httpClient.Timeout
+	httpClient.Timeout = 100 * time.Millisecond
+	defer func() { httpClient.Timeout = previous }()
+	_, err := LoadDocumentBytes([]byte("target: "+server.URL+"/stalled\n"), "link.yml")
+	if err == nil || !strings.Contains(err.Error(), "contains undefined reference") {
+		t.Fatalf("unexpected error %v", err)
 	}
 }
