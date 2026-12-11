@@ -195,12 +195,15 @@ def record_loader(name: str, class_name: str, fields: list[GoField]) -> str:
 class GoCodeGen(CodeGenBase):
     """Generation of Go code for a given Schema Salad definition."""
 
-    def __init__(self, target: str | None, package: str, copyright: str | None) -> None:
+    def __init__(
+        self, target: str | None, package: str, copyright: str | None, salad_version: str
+    ) -> None:
         """Initialize the Go codegen."""
         super().__init__()
         self.target: Final = Path(target or ".")
         self.module: Final = module_path(package)
         self.package: Final = package_name(self.module)
+        self.nested_arrays: Final = [int(v) for v in salad_version[1:].split(".")] >= [1, 3]
         notice = "".join(f"// {line}\n" for line in (copyright or "").splitlines())
         self.header: Final = (
             f"{HEADER}//\n// The original schema is:\n{notice}" if notice else HEADER
@@ -413,7 +416,17 @@ class GoCodeGen(CodeGenBase):
 
     def typedsl_loader(self, inner: TypeDef, ref_scope: int | None) -> TypeDef:
         """Construct the TypeDef for the given DSL loader."""
-        return inner
+        scope = -1 if ref_scope is None else ref_scope
+        rules = f"dslRules{{{scope}, {str(self.nested_arrays).lower()}}}"
+        suffix = "" if ref_scope is None else f"Scope{ref_scope}"
+        return self.declare_type(
+            TypeDef(
+                f"loadTypeDSL{suffix}{stem(inner)}",
+                f"return loadTypeDSL(node, ctx, {rules}, {inner.name})",
+                instance_type=inner.instance_type,
+                loader_type=inner.loader_type,
+            )
+        )
 
     def secondaryfilesdsl_loader(self, inner: TypeDef) -> TypeDef:
         """Construct the TypeDef for secondary files."""
