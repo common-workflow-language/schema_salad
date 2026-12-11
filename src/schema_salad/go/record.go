@@ -1,0 +1,75 @@
+package salad
+
+import (
+	"slices"
+	"strings"
+
+	"go.yaml.in/yaml/v3"
+)
+
+type recordReader struct {
+	node     *yaml.Node
+	ctx      *loadContext
+	values   map[string]*yaml.Node
+	keys     []*yaml.Node
+	known    []string
+	failures []error
+}
+
+func newRecordReader(node *yaml.Node, ctx *loadContext) (*recordReader, error) {
+	node = resolveAlias(node)
+	if node.Kind != yaml.MappingNode {
+		return nil, newError(node, ctx, "expected an object, got "+describe(node))
+	}
+	reader := &recordReader{
+		node:   node,
+		ctx:    ctx,
+		values: map[string]*yaml.Node{},
+	}
+	for i := 0; i+1 < len(node.Content); i += 2 {
+		key := node.Content[i]
+		reader.keys = append(reader.keys, key)
+		reader.values[key.Value] = node.Content[i+1]
+	}
+	return reader, nil
+}
+
+func requiredField[T any](r *recordReader, name string, load loader[T]) T {
+	var value T
+	r.known = append(r.known, name)
+	node, found := r.values[name]
+	if !found || resolveAlias(node).ShortTag() == "!!null" {
+		message := "missing required field `" + name + "`"
+		r.failures = append(r.failures, newError(r.node, r.ctx, message))
+		return value
+	}
+	value, err := load(node, r.ctx)
+	if err != nil {
+		r.failures = append(r.failures, newError(node, r.ctx, "the `"+name+"` field is not valid because:", err))
+	}
+	return value
+}
+
+func (r *recordReader) finish(typeName string) (map[string]any, error) {
+	extensions := map[string]any{}
+	for _, key := range r.keys {
+		if slices.Contains(r.known, key.Value) {
+			continue
+		}
+		if !strings.Contains(key.Value, ":") {
+			expected := "`" + strings.Join(r.known, "`, `") + "`"
+			message := "invalid field `" + key.Value + "`, expected one of: " + expected
+			r.failures = append(r.failures, newError(key, r.ctx, message))
+			continue
+		}
+		var value any
+		if err := r.values[key.Value].Decode(&value); err != nil {
+			r.failures = append(r.failures, newError(key, r.ctx, "the `"+key.Value+"` field is not valid because:", err))
+		}
+		extensions[key.Value] = value
+	}
+	if r.failures != nil {
+		return nil, newError(r.node, r.ctx, "invalid "+typeName, r.failures...)
+	}
+	return extensions, nil
+}
