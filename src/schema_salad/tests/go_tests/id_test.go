@@ -42,3 +42,10 @@ func TestDuplicateID(t *testing.T) {
 		t.Fatalf("unexpected error %v", err)
 	}
 }
+
+func TestSubscope(t *testing.T) {
+	workflow := load(t, "id: main\nsteps: []\nnested:\n  id: inner\n")
+	if expected := location + "#main/run/inner"; workflow.Nested.ID != expected {
+		t.Errorf("expected %q, got %q", expected, workflow.Nested.ID)
+	}
+}
