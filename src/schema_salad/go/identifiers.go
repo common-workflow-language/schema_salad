@@ -2,6 +2,7 @@ package salad
 
 import (
 	"crypto/rand"
+	"errors"
 	"fmt"
 	"net/url"
 	"path/filepath"
@@ -11,27 +12,85 @@ import (
 
 var fetchedSchemes = []string{"file", "http", "https", "mailto"}
 
-func expandID(id string, baseURI string) (string, error) {
-	parsed, err := url.Parse(id)
+const noRefScope = -1
+
+type expansion struct {
+	scopedID  bool
+	vocabTerm bool
+	refScope  int
+}
+
+func (c *loadContext) expand(link string, rules expansion) (string, error) {
+	if link == "@id" || link == "@type" {
+		return link, nil
+	}
+	if _, found := c.lookup(link); rules.vocabTerm && found {
+		return link, nil
+	}
+	if prefix, rest, found := strings.Cut(link, ":"); found {
+		if namespace, known := c.lookup(prefix); known {
+			link = namespace + rest
+		}
+	}
+	expanded, err := resolve(link, c.baseURI, rules)
+	if err != nil || !rules.vocabTerm {
+		return expanded, err
+	}
+	return c.term(expanded)
+}
+
+func (c *loadContext) term(link string) (string, error) {
+	if parsed, err := url.Parse(link); err != nil || parsed.Scheme == "" {
+		return "", errors.New("Term '" + link + "' not in vocabulary")
+	}
+	for _, terms := range []map[string]string{c.namespaces, vocabulary} {
+		for name, uri := range terms {
+			if uri == link {
+				return name, nil
+			}
+		}
+	}
+	return link, nil
+}
+
+func (c *loadContext) lookup(name string) (string, bool) {
+	if uri, found := c.namespaces[name]; found {
+		return uri, true
+	}
+	uri, found := vocabulary[name]
+	return uri, found
+}
+
+func resolve(link string, baseURI string, rules expansion) (string, error) {
+	parsed, err := url.Parse(link)
 	if err != nil {
 		return "", err
 	}
-	isExpression := strings.HasPrefix(id, "$(") || strings.HasPrefix(id, "${")
+	isExpression := strings.HasPrefix(link, "$(") || strings.HasPrefix(link, "${")
 	if slices.Contains(fetchedSchemes, parsed.Scheme) || isExpression {
-		return id, nil
+		return link, nil
 	}
 	base, err := url.Parse(baseURI)
 	if err != nil {
 		return "", err
 	}
-	if parsed.Fragment != "" {
+	var segments []string
+	switch {
+	case parsed.Fragment != "":
+		return base.ResolveReference(parsed).String(), nil
+	case rules.scopedID:
+		if base.Fragment != "" {
+			segments = []string{base.Fragment}
+		}
+		segments = append(segments, parsed.Path)
+	case rules.refScope != noRefScope:
+		segments = strings.Split(base.Fragment, "/")
+		segments = segments[:max(len(segments)-rules.refScope, 0)]
+		segments = append(segments, link)
+	default:
 		return base.ResolveReference(parsed).String(), nil
 	}
-	fragment := parsed.Path
-	if base.Fragment != "" {
-		fragment = base.Fragment + "/" + fragment
-	}
-	base.Fragment, base.RawFragment = fragment, ""
+	base.Fragment, base.RawFragment = strings.Join(segments, "/"), ""
 	return base.String(), nil
 }
 

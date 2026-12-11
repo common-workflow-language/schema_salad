@@ -27,5 +27,35 @@ func LoadDocumentBytes(data []byte, file string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return rootLoader(document.Content[0], &loadContext{file: file, baseURI: uri, docRoot: uri})
+	root, ctx, err := documentContext(document.Content[0], &loadContext{file: file, baseURI: uri})
+	if err != nil {
+		return nil, err
+	}
+	ctx.docRoot = ctx.baseURI
+	return rootLoader(root, ctx)
+}
+
+func documentContext(root *yaml.Node, ctx *loadContext) (*yaml.Node, *loadContext, error) {
+	if root.Kind != yaml.MappingNode {
+		return root, ctx, nil
+	}
+	body := *root
+	body.Content = nil
+	for i := 0; i+1 < len(root.Content); i += 2 {
+		key, value := root.Content[i], root.Content[i+1]
+		var err error
+		switch key.Value {
+		case "$base":
+			err = value.Decode(&ctx.baseURI)
+		case "$namespaces":
+			err = value.Decode(&ctx.namespaces)
+		case "$schemas":
+		default:
+			body.Content = append(body.Content, key, value)
+		}
+		if err != nil {
+			return nil, nil, newError(value, ctx, "invalid "+key.Value, err)
+		}
+	}
+	return &body, ctx, nil
 }
