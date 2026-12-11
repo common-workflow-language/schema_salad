@@ -1,7 +1,6 @@
 package salad
 
 import (
-	"errors"
 	"os"
 
 	"go.yaml.in/yaml/v3"
@@ -16,22 +15,14 @@ func LoadDocument(path string) (any, error) {
 }
 
 func LoadDocumentBytes(data []byte, file string) (any, error) {
-	var document yaml.Node
-	if err := yaml.Unmarshal(data, &document); err != nil {
-		return nil, err
-	}
-	if len(document.Content) == 0 {
-		return nil, errors.New(file + ": empty document")
-	}
 	uri, err := documentURI(file)
 	if err != nil {
 		return nil, err
 	}
-	root, ctx, err := documentContext(document.Content[0], &parseContext{file: file, baseURI: uri})
+	root, ctx, err := parseDocument(data, file, uri, nil)
 	if err != nil {
 		return nil, err
 	}
-	ctx.docRoot = ctx.baseURI
 	return rootLoader(root, ctx)
 }
 
