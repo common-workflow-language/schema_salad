@@ -3,7 +3,15 @@ package salad
 import "go.yaml.in/yaml/v3"
 
 type loadContext struct {
-	file string
+	file    string
+	baseURI string
+	docRoot string
+}
+
+func (c *loadContext) nested() *loadContext {
+	child := *c
+	child.docRoot = ""
+	return &child
 }
 
 type loader[T any] func(*yaml.Node, *loadContext) (T, error)
@@ -20,6 +28,7 @@ func loadArray[T any](node *yaml.Node, ctx *loadContext, item loader[T]) ([]T, e
 	if node.Kind != yaml.SequenceNode {
 		return nil, newError(node, ctx, "expected an array, got "+describe(node))
 	}
+	ctx = ctx.nested()
 	values := make([]T, 0, len(node.Content))
 	var failures []error
 	for _, child := range node.Content {
