@@ -1,6 +1,8 @@
 package salad
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
@@ -67,5 +69,12 @@ func TestImportAndInclude(t *testing.T) {
 	products := loaded.(*Basket).Basket
 	if len(products) != 1 || products[0].(*ByCount).Product != "kiwi" {
 		t.Fatalf("unexpected products %#v", products)
+	}
+}
+
+func TestErrorCauses(t *testing.T) {
+	_, err := LoadDocumentBytes([]byte("basket:\n  - $import: gone.yml\n"), "main.yml")
+	if !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("unexpected error %v", err)
 	}
 }

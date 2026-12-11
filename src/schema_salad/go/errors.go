@@ -23,6 +23,10 @@ func (e *ValidationError) Error() string {
 	return text
 }
 
+func (e *ValidationError) Unwrap() []error {
+	return e.Causes
+}
+
 func newError(node *yaml.Node, ctx *parseContext, message string, causes ...error) error {
 	return &ValidationError{
 		File:    ctx.file,
