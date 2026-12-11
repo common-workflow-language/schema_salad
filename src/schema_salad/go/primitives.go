@@ -1,6 +1,11 @@
 package salad
 
-import "go.yaml.in/yaml/v3"
+import (
+	"slices"
+	"strings"
+
+	"go.yaml.in/yaml/v3"
+)
 
 func loadScalar[T any](node *yaml.Node, ctx *loadContext, expected string, tags ...string) (T, error) {
 	var value T
@@ -38,6 +43,19 @@ func loadFloat(node *yaml.Node, ctx *loadContext) (float64, error) {
 
 func loadBool(node *yaml.Node, ctx *loadContext) (bool, error) {
 	return loadScalar[bool](node, ctx, "boolean", "!!bool")
+}
+
+func loadEnum[T ~string](node *yaml.Node, ctx *loadContext, symbols ...T) (T, error) {
+	value, err := loadString(node, ctx)
+	if err == nil && slices.Contains(symbols, T(value)) {
+		return T(value), nil
+	}
+	names := make([]string, len(symbols))
+	for i, symbol := range symbols {
+		names[i] = "'" + string(symbol) + "'"
+	}
+	expected := "Expected one of (" + strings.Join(names, ", ") + ")"
+	return "", newError(resolveAlias(node), ctx, expected)
 }
 
 func loadNull(node *yaml.Node, ctx *loadContext) (any, error) {
