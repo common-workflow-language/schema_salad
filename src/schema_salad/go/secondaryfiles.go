@@ -57,15 +57,13 @@ func expandSecondaryFiles(node *yaml.Node) (*yaml.Node, error) {
 
 func patternEntry(node *yaml.Node) *yaml.Node {
 	pattern, optional := strings.CutSuffix(node.Value, "?")
-	entry := *node
-	entry.Kind, entry.Tag, entry.Value, entry.Style = yaml.MappingNode, "!!map", "", 0
-	entry.Content = []*yaml.Node{stringNode(node, "pattern"), stringNode(node, pattern)}
+	entry := mappingNode(node, stringNode(node, "pattern"), stringNode(node, pattern))
 	if optional {
 		required := stringNode(node, "false")
 		required.Tag = "!!bool"
 		entry.Content = append(entry.Content, stringNode(node, "required"), required)
 	}
-	return &entry
+	return entry
 }
 
 func checkPatternEntry(node *yaml.Node) error {
