@@ -1,0 +1,8 @@
+- name: Record
+  type: record
+  documentRoot: true
+  fields:
+    name: string
+    count: int
+    ratio: float
+    active: boolean

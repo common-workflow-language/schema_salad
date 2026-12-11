@@ -118,7 +118,7 @@ def arg_parser() -> argparse.ArgumentParser:
         type=str,
         metavar="LANGUAGE",
         help="Generate classes in target language, currently supported: "
-        "`python`, `java`, `typescript`, `dotnet`, `cpp`, `dlang`",
+        "`python`, `java`, `typescript`, `dotnet`, `cpp`, `dlang`, `go`",
     )
     output_exclusive.add_argument(
         "--print-oneline",
