@@ -4,7 +4,7 @@ import re
 from collections.abc import MutableSequence
 from importlib.resources import files
 from pathlib import Path
-from typing import Any, Final, NamedTuple
+from typing import Any, Final, NamedTuple, cast
 
 from .codegen_base import CodeGenBase, TypeDef
 from .exceptions import SchemaException
@@ -41,13 +41,6 @@ def package_name(module: str) -> str:
     if not name or name[0].isdigit() or name in GO_KEYWORDS:
         return f"{FALLBACK_PACKAGE}{name}"
     return name
-
-
-def exported_name(name: str) -> str:
-    """Generate a safe exported Go identifier for the given name."""
-    words = re.split(r"[^A-Za-z0-9]+", name)
-    joined = "".join(word[0].upper() + word[1:] for word in words if word)
-    return joined if joined[:1].isalpha() else f"X{joined}"
 
 
 def primitive(loader: str, go_type: str) -> TypeDef:
@@ -202,12 +195,16 @@ def record_loader(name: str, class_name: str, fields: list[GoField]) -> str:
 class GoCodeGen(CodeGenBase):
     """Generation of Go code for a given Schema Salad definition."""
 
-    def __init__(self, target: str | None, package: str) -> None:
+    def __init__(self, target: str | None, package: str, copyright: str | None) -> None:
         """Initialize the Go codegen."""
         super().__init__()
         self.target: Final = Path(target or ".")
         self.module: Final = module_path(package)
         self.package: Final = package_name(self.module)
+        notice = "".join(f"// {line}\n" for line in (copyright or "").splitlines())
+        self.header: Final = (
+            f"{HEADER}//\n// The original schema is:\n{notice}" if notice else HEADER
+        )
         self.structs: Final[list[str]] = []
         self.enums: Final[dict[str, str]] = {}
         self.parents: Final[dict[str, list[str]]] = {}
@@ -218,6 +215,13 @@ class GoCodeGen(CodeGenBase):
         self.class_comment = ""
         self.current_class_is_abstract = False
 
+    @staticmethod
+    def safe_name(name: str) -> str:
+        """Generate a safe version of the given name."""
+        words = re.split(r"[^A-Za-z0-9]+", name)
+        joined = "".join(word[0].upper() + word[1:] for word in words if word)
+        return joined if joined[:1].isalpha() else f"X{joined}"
+
     def write_file(self, name: str, content: str) -> None:
         """Write the content to the named file of the generated package."""
         (self.target / name).write_text(content, encoding="utf-8")
@@ -226,7 +230,7 @@ class GoCodeGen(CodeGenBase):
         """Write the declarations to the named Go file of the generated package."""
         body = "\n".join(declarations)
         imports = f'import "{YAML_MODULE}"\n\n' if "yaml." in body else ""
-        self.write_file(name, f"{HEADER}\npackage {self.package}\n\n{imports}{body}")
+        self.write_file(name, f"{self.header}\npackage {self.package}\n\n{imports}{body}")
 
     def copy_runtime(self) -> None:
         """Copy the Go runtime into the generated package."""
@@ -255,30 +259,31 @@ class GoCodeGen(CodeGenBase):
             case {"type": "array" | "https://w3id.org/cwl/salad#array", "items": items}:
                 return self.declare_type(array_of(self.type_loader(items)))
             case {"type": "record" | "https://w3id.org/cwl/salad#record", "name": name}:
-                classname = exported_name(shortname(name))
+                classname = self.safe_name(shortname(name))
                 return self.declare_type(primitive(f"load{classname}", f"*{classname}"))
             case {
                 "type": "enum" | "https://w3id.org/cwl/salad#enum",
-                "symbols": symbols,
-                "name": name,
+                "symbols": list() as symbols,
+                "name": str() as name,
                 **rest,
             }:
-                return self.enum_loader(name, symbols, rest.get("doc"))
-            case str(decl) if decl in prims:
+                doc = cast(str | list[str] | None, rest.get("doc"))
+                return self.enum_loader(name, symbols, doc)
+            case str() as decl if decl in prims:
                 return prims[decl]
-            case str(decl):
-                return self.collected_types[f"load{exported_name(shortname(decl))}"]
+            case str() as decl:
+                return self.collected_types[f"load{self.safe_name(shortname(decl))}"]
             case _:
                 raise SchemaException(f"Unsupported type {type_declaration!r}")
 
     def enum_loader(self, name: str, symbols: list[str], doc: str | list[str] | None) -> TypeDef:
         """Construct the TypeDef for the given enum loader."""
-        typename = exported_name(shortname(name).removeprefix("anon."))
+        typename = self.safe_name(shortname(name).removeprefix("anon."))
         constants: dict[str, str] = {}
         for symbol in symbols:
             self.add_vocab(shortname(symbol), symbol)
             value = avro_field_name(symbol)
-            constants[typename + exported_name(value)] = value
+            constants[typename + self.safe_name(value)] = value
         comment = doc_to_comment(name, "Auto-generated enumeration for", doc)
         self.enums[typename] = enum(typename, comment, constants)
         arguments = ", ".join(constants)
@@ -314,7 +319,7 @@ class GoCodeGen(CodeGenBase):
         """Produce the header for the given class."""
         self.fields = []
         self.current_class_is_abstract = abstract
-        self.current_parents = [exported_name(shortname(parent)) for parent in extends]
+        self.current_parents = [self.safe_name(shortname(parent)) for parent in extends]
         self.class_comment = doc_to_comment(
             classname, "Auto-generated class implementation for", doc
         )
@@ -332,7 +337,7 @@ class GoCodeGen(CodeGenBase):
         helper = "optionalID" if nullable else "requiredID"
         comment = doc_to_comment(name, "Property", doc, "\t")
         type_def = primitive("", "string")
-        self.fields.append(GoField(exported_name(key), key, type_def, comment, helper))
+        self.fields.append(GoField(self.safe_name(key), key, type_def, comment, helper))
 
     def declare_field(
         self,
@@ -349,11 +354,11 @@ class GoCodeGen(CodeGenBase):
         helper = "optionalField" if nullable else "requiredField"
         if key == "class" and not nullable:
             helper = "classField"
-        self.fields.append(GoField(exported_name(key), key, fieldtype, comment, helper))
+        self.fields.append(GoField(self.safe_name(key), key, fieldtype, comment, helper))
 
     def end_class(self, classname: str, field_names: list[str]) -> None:
         """Signal that we are done with this class."""
-        name = exported_name(shortname(classname))
+        name = self.safe_name(shortname(classname))
         self.parents[name] = self.current_parents
         if self.current_class_is_abstract:
             self.abstract_records.add(name)
@@ -394,8 +399,8 @@ class GoCodeGen(CodeGenBase):
     ) -> TypeDef:
         """Construct the TypeDef for the given mapped ID loader."""
         predicate = map_predicate or ""
-        suffix = f"By{exported_name(map_subject)}"
-        suffix += f"Or{exported_name(predicate)}" if predicate else ""
+        suffix = f"By{self.safe_name(map_subject)}"
+        suffix += f"Or{self.safe_name(predicate)}" if predicate else ""
         arguments = f'"{map_subject}", "{predicate}", {inner.name}'
         return self.declare_type(
             TypeDef(

@@ -67,13 +67,22 @@ def check_go(target: Path, go_test: str) -> None:
     run_go(target, "test", "./...")
 
 
-def go_codegen(schema: str, target: Path) -> None:
+def test_copyright(tmp_path: Path) -> None:
+    """End to end test of Go generator using a copyright string."""
+    go_codegen("tests/go_tests/record.yml", tmp_path, "--codegen-copyright", "Someone\nElse")
+    expected = "// The original schema is:\n// Someone\n// Else\n\npackage salad\n"
+    assert expected in (tmp_path / "types.go").read_text()
+    run_go(tmp_path, "vet", "./...")
+
+
+def go_codegen(schema: str, target: Path, *options: str) -> None:
     """Help using the Go code generation function."""
     argv = ["--codegen", "go", "--codegen-package", "example.com/salad"]
-    assert main(argv + ["--codegen-target", str(target), get_data(schema)]) == 0
+    argv += ["--codegen-target", str(target), *options]
+    assert main(argv + [get_data(schema)]) == 0
 
 
 def run_go(target: Path, *args: str) -> None:
     """Run the given Go command inside the generated module."""
-    result = subprocess.run(["go", *args], cwd=target, capture_output=True, text=True)
+    result = subprocess.run(["go", *args], cwd=target, capture_output=True, text=True, check=False)
     assert result.returncode == 0, result.stdout + result.stderr
