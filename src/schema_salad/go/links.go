@@ -10,25 +10,28 @@ type linkRules struct {
 }
 
 func parseURI[T any](node *yaml.Node, ctx *parseContext, rules linkRules, inner loader[T]) (T, error) {
-	var zero T
-	node = resolveAlias(node)
+	expanded, err := expandLinks(resolveAlias(node), ctx, rules)
+	if err != nil {
+		var zero T
+		return zero, err
+	}
+	return inner(expanded, ctx)
+}
+
+func expandLinks(node *yaml.Node, ctx *parseContext, rules linkRules) (*yaml.Node, error) {
 	if node.Kind != yaml.SequenceNode {
-		expanded, err := expandLink(node, ctx, rules)
-		if err != nil {
-			return zero, err
-		}
-		return inner(expanded, ctx)
+		return expandLink(node, ctx, rules)
 	}
 	sequence := *node
 	sequence.Content = make([]*yaml.Node, len(node.Content))
 	for i, child := range node.Content {
 		expanded, err := expandLink(resolveAlias(child), ctx, rules)
 		if err != nil {
-			return zero, err
+			return nil, err
 		}
 		sequence.Content[i] = expanded
 	}
-	return inner(&sequence, ctx)
+	return &sequence, nil
 }
 
 func expandLink(node *yaml.Node, ctx *parseContext, rules linkRules) (*yaml.Node, error) {
