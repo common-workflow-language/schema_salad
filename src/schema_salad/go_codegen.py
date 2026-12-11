@@ -393,7 +393,18 @@ class GoCodeGen(CodeGenBase):
         self, field: str, inner: TypeDef, map_subject: str, map_predicate: str | None
     ) -> TypeDef:
         """Construct the TypeDef for the given mapped ID loader."""
-        return inner
+        predicate = map_predicate or ""
+        suffix = f"By{exported_name(map_subject)}"
+        suffix += f"Or{exported_name(predicate)}" if predicate else ""
+        arguments = f'"{map_subject}", "{predicate}", {inner.name}'
+        return self.declare_type(
+            TypeDef(
+                f"loadIDMap{stem(inner)}{suffix}",
+                f"return loadIDMap(node, ctx, {arguments})",
+                instance_type=inner.instance_type,
+                loader_type=inner.loader_type,
+            )
+        )
 
     def typedsl_loader(self, inner: TypeDef, ref_scope: int | None) -> TypeDef:
         """Construct the TypeDef for the given DSL loader."""
