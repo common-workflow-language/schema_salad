@@ -64,6 +64,30 @@ func parseArray[T any](node *yaml.Node, ctx *parseContext, item loader[T]) ([]T,
 	return values, nil
 }
 
+func parseMap[T any](node *yaml.Node, ctx *parseContext, item loader[T]) (map[string]T, error) {
+	node = resolveAlias(node)
+	if node.Kind != yaml.MappingNode {
+		return nil, wrongType(node, ctx, "a map")
+	}
+	ctx = ctx.nested()
+	values := map[string]T{}
+	var failures []error
+	for i := 0; i+1 < len(node.Content); i += 2 {
+		key := node.Content[i]
+		child, childContext, err := resolveDirective(node.Content[i+1], ctx)
+		if err == nil {
+			values[key.Value], err = item(child, childContext)
+		}
+		if err != nil {
+			failures = append(failures, newError(key, ctx, "the `"+key.Value+"` field is not valid because:", err))
+		}
+	}
+	if failures != nil {
+		return nil, newError(node, ctx, "invalid map", failures...)
+	}
+	return values, nil
+}
+
 func isNull(node *yaml.Node) bool {
 	return resolveAlias(node).ShortTag() == "!!null"
 }
