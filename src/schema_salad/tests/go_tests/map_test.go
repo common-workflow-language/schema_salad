@@ -22,3 +22,17 @@ func TestInvalidMapValue(t *testing.T) {
 		t.Fatalf("unexpected error %v", err)
 	}
 }
+
+func TestNestedLists(t *testing.T) {
+	const document = "scores: {}\nlabels: {}\n"
+	loaded, err := LoadDocumentBytes([]byte(document+"flat: {a: [1, [2]]}\n"), "map.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if flat := loaded.(*Table).Flat["a"]; len(flat) != 2 {
+		t.Errorf("expected flattened list, got %v", flat)
+	}
+	if _, err := LoadDocumentBytes([]byte(document+"kept: {a: [1, [2]]}\n"), "map.yml"); err == nil {
+		t.Error("expected nested list to be kept")
+	}
+}

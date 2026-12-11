@@ -15,6 +15,7 @@ type parseContext struct {
 	namespaces map[string]string
 	fetcher    Fetcher
 	schemas    any
+	keepLists  bool
 }
 
 func (c *parseContext) nested() *parseContext {
@@ -25,6 +26,12 @@ func (c *parseContext) nested() *parseContext {
 
 func (c *parseContext) metadata() documentMetadata {
 	return documentMetadata{namespaces: c.namespaces, schemas: c.schemas}
+}
+
+func (c *parseContext) keepingLists() *parseContext {
+	child := *c
+	child.keepLists = true
+	return &child
 }
 
 type loader[T any] func(*yaml.Node, *parseContext) (T, error)
@@ -51,7 +58,7 @@ func parseArray[T any](node *yaml.Node, ctx *parseContext, item loader[T]) ([]T,
 			failures = append(failures, err)
 			continue
 		}
-		if child.Kind == yaml.SequenceNode {
+		if child.Kind == yaml.SequenceNode && !ctx.keepLists {
 			if nested, err := parseArray(child, childContext, item); err == nil {
 				values = append(values, nested...)
 				continue
@@ -111,6 +118,10 @@ func subscoped[T any](name string, load loader[T]) loader[T] {
 		child.baseURI = uri
 		return load(node, &child)
 	}
+}
+
+func parseList[T any](node *yaml.Node, ctx *parseContext, inner loader[T]) (T, error) {
+	return inner(node, ctx.keepingLists())
 }
 
 func isNull(node *yaml.Node) bool {

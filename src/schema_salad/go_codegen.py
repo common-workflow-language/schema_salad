@@ -213,14 +213,16 @@ def field_arguments(field: GoField, class_name: str) -> str:
     return ", ".join(arguments)
 
 
-def record_loader(name: str, class_name: str, fields: list[GoField]) -> str:
+def record_loader(name: str, class_name: str, fields: list[GoField], keeps_lists: bool) -> str:
     """Return the loader function for a given record."""
     loads = "".join(
         f"\tvalue.{field.name} = {field.helper}({field_arguments(field, class_name)})\n"
         for field in fields
     )
+    context = "\tctx = ctx.keepingLists()\n" if keeps_lists else ""
     return (
         f"func load{name}(node *yaml.Node, ctx *parseContext) (*{name}, error) {{\n"
+        f"{context}"
         "\treader, err := newRecordReader(node, ctx)\n"
         "\tif err != nil {\n\t\treturn nil, err\n\t}\n"
         f"\tvalue := &{name}{{metadata: ctx.metadata()}}\n"
@@ -311,6 +313,7 @@ class GoCodeGen(CodeGenBase):
         self.record_loaders: Final[list[str]] = []
         self.record_savers: Final[list[str]] = []
         self.id_field = ""
+        self.list_records: Final[set[str]] = set()
         self.fields: list[GoField] = []
         self.class_comment = ""
         self.current_class_is_abstract = False
@@ -364,6 +367,8 @@ class GoCodeGen(CodeGenBase):
                 return self.declare_type(array_of(self.type_loader(items)))
             case {"type": "map" | "https://w3id.org/cwl/salad#map", "values": values, **rest}:
                 loader = self.declare_type(map_of(self.type_loader(values)))
+                if container == "@list":
+                    loader = self.wrap(f"loadList{stem(loader)}", "parseList", loader)
                 if "name" not in rest:
                     return loader
                 return self.alias_loader(str(rest["name"]), loader)
@@ -375,6 +380,8 @@ class GoCodeGen(CodeGenBase):
                 return self.named_union_loader(name, names)
             case {"type": "record" | "https://w3id.org/cwl/salad#record", "name": name}:
                 classname = self.safe_name(shortname(name))
+                if container == "@list":
+                    self.list_records.add(classname)
                 return self.declare_type(primitive(f"load{classname}", f"*{classname}"))
             case {
                 "type": "enum" | "https://w3id.org/cwl/salad#enum",
@@ -514,7 +521,9 @@ class GoCodeGen(CodeGenBase):
             self.structs.append(interface(name, self.class_comment, embedded))
             return
         self.structs.append(struct(name, self.class_comment, self.fields))
-        self.record_loaders.append(record_loader(name, shortname(classname), self.fields))
+        keeps_lists = name in self.list_records
+        loader = record_loader(name, shortname(classname), self.fields, keeps_lists)
+        self.record_loaders.append(loader)
         self.record_savers.append(record_saver(name, self.fields, self.id_field))
 
     def wrap(self, name: str, helper: str, inner: TypeDef, *arguments: str) -> TypeDef:
