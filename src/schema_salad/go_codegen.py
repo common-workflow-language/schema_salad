@@ -202,6 +202,42 @@ def record_loader(name: str, class_name: str, fields: list[GoField]) -> str:
     )
 
 
+class RecordHierarchy:
+    """Inheritance between the records of a schema."""
+
+    def __init__(self) -> None:
+        """Initialize an empty hierarchy."""
+        self.parents: Final[dict[str, list[str]]] = {}
+        self.abstract_records: Final[set[str]] = set()
+
+    def add(self, name: str, parents: list[str], abstract: bool) -> list[str]:
+        """Add a record and return its abstract parents."""
+        self.parents[name] = parents
+        if abstract:
+            self.abstract_records.add(name)
+        return [parent for parent in parents if parent in self.abstract_records]
+
+    def abstract_ancestors(self, name: str) -> list[str]:
+        """Return the abstract records that a given record inherits from."""
+        ancestors: dict[str, None] = {}
+        pending = list(self.parents.get(name, []))
+        while pending:
+            parent = pending.pop(0)
+            if parent in self.abstract_records:
+                ancestors[parent] = None
+            pending += self.parents.get(parent, [])
+        return list(ancestors)
+
+    def interface_methods(self) -> list[str]:
+        """Return the methods that make each record satisfy its interfaces."""
+        return [
+            f"func (*{name}) is{ancestor}() {{}}\n"
+            for name in self.parents
+            if name not in self.abstract_records
+            for ancestor in self.abstract_ancestors(name)
+        ]
+
+
 class GoCodeGen(CodeGenBase):
     """Generation of Go code for a given Schema Salad definition."""
 
@@ -220,8 +256,7 @@ class GoCodeGen(CodeGenBase):
         )
         self.structs: Final[list[str]] = []
         self.enums: Final[dict[str, str]] = {}
-        self.parents: Final[dict[str, list[str]]] = {}
-        self.abstract_records: Final[set[str]] = set()
+        self.hierarchy: Final = RecordHierarchy()
         self.current_parents: list[str] = []
         self.record_loaders: Final[list[str]] = []
         self.fields: list[GoField] = []
@@ -374,10 +409,8 @@ class GoCodeGen(CodeGenBase):
     def end_class(self, classname: str, field_names: list[str]) -> None:
         """Signal that we are done with this class."""
         name = self.safe_name(shortname(classname))
-        self.parents[name] = self.current_parents
+        embedded = self.hierarchy.add(name, self.current_parents, self.current_class_is_abstract)
         if self.current_class_is_abstract:
-            self.abstract_records.add(name)
-            embedded = [p for p in self.current_parents if p in self.abstract_records]
             self.structs.append(interface(name, self.class_comment, embedded))
             return
         self.structs.append(struct(name, self.class_comment, self.fields))
@@ -435,31 +468,11 @@ class GoCodeGen(CodeGenBase):
         """Construct the TypeDef for secondary files."""
         return self.wrap(f"loadSecondaryFiles{stem(inner)}", "parseSecondaryFiles", inner)
 
-    def abstract_ancestors(self, name: str) -> list[str]:
-        """Return the abstract records that a given record inherits from."""
-        ancestors: dict[str, None] = {}
-        pending = list(self.parents.get(name, []))
-        while pending:
-            parent = pending.pop(0)
-            if parent in self.abstract_records:
-                ancestors[parent] = None
-            pending += self.parents.get(parent, [])
-        return list(ancestors)
-
-    def interface_methods(self) -> list[str]:
-        """Return the methods that make each record satisfy its interfaces."""
-        return [
-            f"func (*{name}) is{ancestor}() {{}}\n"
-            for name in self.parents
-            if name not in self.abstract_records
-            for ancestor in self.abstract_ancestors(name)
-        ]
-
     def epilogue(self, root_loader: TypeDef) -> None:
         """Trigger to generate the epilouge code."""
         composed = [function(loader) for loader in self.collected_types.values() if loader.init]
         root = f"var rootLoader = erase({root_loader.name})\n"
         vocabulary = string_map("vocabulary", self.vocab)
-        declarations = self.structs + list(self.enums.values()) + self.interface_methods()
+        declarations = self.structs + list(self.enums.values()) + self.hierarchy.interface_methods()
         self.write_source("types.go", declarations)
         self.write_source("loaders.go", self.record_loaders + composed + [root, vocabulary])
