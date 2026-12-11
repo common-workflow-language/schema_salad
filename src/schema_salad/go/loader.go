@@ -28,7 +28,7 @@ func resolveAlias(node *yaml.Node) *yaml.Node {
 func loadArray[T any](node *yaml.Node, ctx *loadContext, item loader[T]) ([]T, error) {
 	node = resolveAlias(node)
 	if node.Kind != yaml.SequenceNode {
-		return nil, newError(node, ctx, "expected an array, got "+describe(node))
+		return nil, wrongType(node, ctx, "an array")
 	}
 	ctx = ctx.nested()
 	values := make([]T, 0, len(node.Content))
@@ -42,13 +42,13 @@ func loadArray[T any](node *yaml.Node, ctx *loadContext, item loader[T]) ([]T, e
 		}
 		value, err := item(child, ctx)
 		if err != nil {
-			failures = append(failures, err)
+			failures = append(failures, newError(child, ctx, "array item is invalid because", err))
 			continue
 		}
 		values = append(values, value)
 	}
 	if failures != nil {
-		return nil, newError(node, ctx, "array has invalid items", failures...)
+		return nil, newError(node, ctx, "invalid array", failures...)
 	}
 	return values, nil
 }

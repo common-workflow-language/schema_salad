@@ -36,9 +36,20 @@ func newError(node *yaml.Node, ctx *loadContext, message string, causes ...error
 func describe(node *yaml.Node) string {
 	switch node.Kind {
 	case yaml.MappingNode:
-		return "an object"
+		return "object"
 	case yaml.SequenceNode:
-		return "an array"
+		return "array"
 	}
-	return strings.TrimPrefix(node.ShortTag(), "!!")
+	tag := strings.TrimPrefix(node.ShortTag(), "!!")
+	if name, renamed := typeNames[tag]; renamed {
+		return name
+	}
+	return tag
+}
+
+var typeNames = map[string]string{"timestamp": "str"}
+
+func wrongType(node *yaml.Node, ctx *loadContext, valid string) error {
+	message := "Value is a " + describe(node) + ", but valid type for this field is " + valid + "."
+	return newError(node, ctx, message)
 }

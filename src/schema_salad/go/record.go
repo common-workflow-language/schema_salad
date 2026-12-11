@@ -20,7 +20,7 @@ type recordReader struct {
 func newRecordReader(node *yaml.Node, ctx *loadContext) (*recordReader, error) {
 	node = resolveAlias(node)
 	if node.Kind != yaml.MappingNode {
-		return nil, newError(node, ctx, "expected an object, got "+describe(node))
+		return nil, wrongType(node, ctx, "an object")
 	}
 	reader := &recordReader{
 		node:    node,
