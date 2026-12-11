@@ -21,6 +21,15 @@ $graph:
     jsonldPredicate:
       _id: "https://example.com/map#kept"
       _container: "@list"
+  - name: Fixed
+    type: record
+    jsonldPredicate:
+      _id: "https://example.com/map#numbered"
+      _container: "@list"
+    fields:
+      - name: numbers
+        type: int[]
+        jsonldPredicate: "https://example.com/map#numbers"
   - name: Table
     type: record
     documentRoot: true
@@ -33,3 +42,5 @@ $graph:
         type: Flat?
       - name: kept
         type: Kept?
+      - name: fixed
+        type: Fixed?

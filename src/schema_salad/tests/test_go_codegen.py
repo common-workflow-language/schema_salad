@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from schema_salad.exceptions import SchemaException, SchemaSaladException
+from schema_salad.go_codegen import GoCodeGen
 from schema_salad.main import main
 
 from .util import get_data
@@ -110,6 +112,36 @@ def test_examples_gen(tmp_path: Path) -> None:
     assert "invalid_record.yml" not in (target / "examples_test.go").read_text()
     assert not subprocess.check_output(["gofmt", "-l", str(target)])
     run_go(target, "test", "./...")
+
+
+def test_reserved_package_name(tmp_path: Path) -> None:
+    """End to end test of Go generator using a Go keyword as the package name."""
+    go_codegen("tests/go_tests/record.yml", tmp_path, "--codegen-package", "example.com/go")
+    assert "\npackage saladgo\n" in (tmp_path / "types.go").read_text()
+
+
+def test_examples_without_valid_documents(tmp_path: Path) -> None:
+    """End to end test of Go generator using a directory without valid examples."""
+    examples = tmp_path / "examples"
+    examples.mkdir()
+    target = tmp_path / "package"
+    go_codegen("tests/go_tests/record.yml", target, "--codegen-examples", str(examples))
+    assert not (target / "examples_test.go").exists()
+
+
+def test_type_loader_edge_cases() -> None:
+    """Test that the Go code generator handles null unions and unknown types."""
+    generator = GoCodeGen(None, None, "salad", None, "v1.2")
+    assert generator.type_loader(["null"]).name == "parseNull"
+    with pytest.raises(SchemaException, match="Unsupported type"):
+        generator.type_loader({"type": "nonsense"})
+
+
+def test_unknown_language(tmp_path: Path) -> None:
+    """Test that an unknown codegen language is rejected."""
+    argv = ["--codegen", "cobol", "--codegen-target", str(tmp_path)]
+    with pytest.raises(SchemaSaladException, match="Unsupported code generation language"):
+        main(argv + [get_data("tests/go_tests/record.yml")])
 
 
 def go_codegen(schema: str, target: Path, *options: str) -> None:
