@@ -8,6 +8,19 @@ $graph:
   - name: Labels
     type: map
     values: string
+  - name: Flat
+    type: map
+    values:
+      type: array
+      items: int
+  - name: Kept
+    type: map
+    values:
+      type: array
+      items: int
+    jsonldPredicate:
+      _id: "https://example.com/map#kept"
+      _container: "@list"
   - name: Table
     type: record
     documentRoot: true
@@ -16,3 +29,7 @@ $graph:
         type: Scores
       - name: labels
         type: Labels
+      - name: flat
+        type: Flat?
+      - name: kept
+        type: Kept?
