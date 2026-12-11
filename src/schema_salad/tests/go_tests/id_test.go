@@ -17,7 +17,7 @@ func load(t *testing.T, document string) *Workflow {
 
 func TestResolvedID(t *testing.T) {
 	workflow := load(t, "id: main\nsteps:\n  - id: first\n  - id: '#other'\n")
-	ids := []string{workflow.Id, workflow.Steps[0].Id, workflow.Steps[1].Id}
+	ids := []string{workflow.ID, workflow.Steps[0].ID, workflow.Steps[1].ID}
 	expected := []string{location + "#main", location + "#main/first", location + "#other"}
 	for i := range ids {
 		if ids[i] != expected[i] {
@@ -27,8 +27,8 @@ func TestResolvedID(t *testing.T) {
 }
 
 func TestMissingID(t *testing.T) {
-	if workflow := load(t, "steps: []\n"); workflow.Id != location {
-		t.Errorf("expected the document URI, got %q", workflow.Id)
+	if workflow := load(t, "steps: []\n"); workflow.ID != location {
+		t.Errorf("expected the document URI, got %q", workflow.ID)
 	}
 	_, err := LoadDocumentBytes([]byte("steps:\n  - {}\n"), location)
 	if err == nil || !strings.Contains(err.Error(), "missing id") {
