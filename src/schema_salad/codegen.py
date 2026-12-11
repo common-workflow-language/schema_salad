@@ -112,7 +112,11 @@ def codegen(
             gen = DotNetCodeGen(base, target=target, package=pkg, examples=examples)
         case "go":
             gen = GoCodeGen(
-                target=target, package=pkg, copyright=copyright, salad_version=salad_version
+                target=target,
+                examples=examples,
+                package=pkg,
+                copyright=copyright,
+                salad_version=salad_version,
             )
         case _:
             raise SchemaSaladException(f"Unsupported code generation language {lang!r}")
