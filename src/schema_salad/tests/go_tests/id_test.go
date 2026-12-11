@@ -104,3 +104,10 @@ func TestSaveNumberKeys(t *testing.T) {
 		t.Errorf("expected %v, got %v", expected, saved)
 	}
 }
+
+func TestSaveEscapedPath(t *testing.T) {
+	const base = "file:///tmp/main.yml"
+	if saved := relativeURI("file:///tmp/a%23b.txt", base, 0); saved != "a%23b.txt" {
+		t.Errorf("unexpected link %q", saved)
+	}
+}
