@@ -36,3 +36,10 @@ func TestNestedLists(t *testing.T) {
 		t.Error("expected nested list to be kept")
 	}
 }
+
+func TestNestedListsOfRecord(t *testing.T) {
+	document := "scores: {}\nlabels: {}\nfixed: {numbers: [1, [2]]}\n"
+	if _, err := LoadDocumentBytes([]byte(document), "map.yml"); err == nil {
+		t.Error("expected nested list to be kept")
+	}
+}
