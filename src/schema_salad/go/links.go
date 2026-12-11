@@ -5,9 +5,12 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"sync"
 
 	"go.yaml.in/yaml/v3"
 )
+
+var reachableLinks sync.Map
 
 type linkRules struct {
 	expansion
@@ -62,12 +65,23 @@ func linkExists(link string) bool {
 		_, err := os.Stat(filepath.FromSlash(parsed.Path))
 		return err == nil
 	case "http", "https":
-		response, err := http.Head(link)
-		if err != nil {
-			return false
-		}
-		response.Body.Close()
-		return response.StatusCode < http.StatusBadRequest
+		return reachable(link)
 	}
+	return true
+}
+
+func reachable(link string) bool {
+	if _, found := reachableLinks.Load(link); found {
+		return true
+	}
+	response, err := http.Head(link)
+	if err != nil {
+		return false
+	}
+	response.Body.Close()
+	if response.StatusCode >= http.StatusBadRequest {
+		return false
+	}
+	reachableLinks.Store(link, true)
 	return true
 }
