@@ -267,7 +267,9 @@ class GoCodeGen(CodeGenBase):
     def safe_name(name: str) -> str:
         """Generate a safe version of the given name."""
         words = re.split(r"[^A-Za-z0-9]+", name)
-        joined = "".join(word[0].upper() + word[1:] for word in words if word)
+        joined = "".join(
+            "ID" if word == "id" else word[0].upper() + word[1:] for word in words if word
+        )
         return joined if joined[:1].isalpha() else f"X{joined}"
 
     def write_file(self, name: str, content: str) -> None:
