@@ -84,6 +84,7 @@ def test_copyright(tmp_path: Path) -> None:
     go_codegen("tests/go_tests/record.yml", tmp_path, "--codegen-copyright", "Someone\nElse")
     expected = "// The original schema is:\n// Someone\n// Else\n\npackage salad\n"
     assert expected in (tmp_path / "types.go").read_text()
+    assert expected.replace("salad\n", "salad\n\n") in (tmp_path / "record.go").read_text()
     run_go(tmp_path, "vet", "./...")
 
 
