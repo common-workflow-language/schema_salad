@@ -35,3 +35,10 @@ func TestMissingID(t *testing.T) {
 		t.Fatalf("unexpected error %v", err)
 	}
 }
+
+func TestDuplicateID(t *testing.T) {
+	_, err := LoadDocumentBytes([]byte("steps:\n  - id: first\n  - id: first\n"), location)
+	if err == nil || !strings.Contains(err.Error(), "Duplicate field 'first'") {
+		t.Fatalf("unexpected error %v", err)
+	}
+}
