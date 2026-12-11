@@ -1,6 +1,8 @@
 package salad
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -67,5 +69,30 @@ func TestBlankNodeID(t *testing.T) {
 	const blank = "_:50fd8fbc-9201-447f-bfbf-07e1180f9a1e"
 	if workflow := load(t, "id: '"+blank+"'\nsteps: []\n"); workflow.ID != blank {
 		t.Errorf("expected %q, got %q", blank, workflow.ID)
+	}
+}
+
+func TestImportFragment(t *testing.T) {
+	directory := t.TempDir()
+	files := map[string]string{
+		"main.yml":  "steps:\n  - $import: other.yml#second\n",
+		"other.yml": "$graph:\n  - id: first\n  - id: second\n",
+		"lost.yml":  "steps:\n  - $import: other.yml#third\n",
+	}
+	for name, text := range files {
+		if err := os.WriteFile(filepath.Join(directory, name), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	loaded, err := LoadDocument(filepath.Join(directory, "main.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if steps := loaded.(*Workflow).Steps; len(steps) != 1 || !strings.HasSuffix(steps[0].ID, "other.yml#second") {
+		t.Fatalf("unexpected steps %v", steps)
+	}
+	_, err = LoadDocument(filepath.Join(directory, "lost.yml"))
+	if err == nil || !strings.Contains(err.Error(), "no entry with id") {
+		t.Fatalf("unexpected error %v", err)
 	}
 }
