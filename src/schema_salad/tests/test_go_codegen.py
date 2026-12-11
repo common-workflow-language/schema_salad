@@ -179,6 +179,12 @@ def test_union_gen(tmp_path: Path) -> None:
     check_go(tmp_path, "tests/go_tests/union_test.go")
 
 
+def test_expression_gen(tmp_path: Path) -> None:
+    """End to end test of Go generator using a schema with fields typed Expression."""
+    go_codegen("tests/go_tests/expression.yml", tmp_path)
+    check_go(tmp_path, "tests/go_tests/expression_test.go")
+
+
 def test_cwl_gen(tmp_path: Path) -> None:
     """End to end test of Go generator using the CWL schema."""
     go_codegen("tests/test_schema/CommonWorkflowLanguage.yml", tmp_path)

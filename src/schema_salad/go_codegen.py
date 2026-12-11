@@ -393,6 +393,8 @@ class GoCodeGen(CodeGenBase):
                 return self.enum_loader(name, symbols, doc)
             case str() as decl if decl in prims:
                 return prims[decl]
+            case "Expression" | "https://w3id.org/cwl/cwl#Expression":
+                return _string_type_def
             case str() as decl:
                 return self.collected_types[f"load{self.safe_name(shortname(decl))}"]
             case _:
