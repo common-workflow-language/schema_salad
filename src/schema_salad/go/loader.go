@@ -1,9 +1,14 @@
 package salad
 
-import "go.yaml.in/yaml/v3"
+import (
+	"net/url"
+
+	"go.yaml.in/yaml/v3"
+)
 
 type parseContext struct {
 	file    string
+	fileURI *url.URL
 	baseURI string
 	docRoot string
 
@@ -34,13 +39,18 @@ func parseArray[T any](node *yaml.Node, ctx *parseContext, item loader[T]) ([]T,
 	values := make([]T, 0, len(node.Content))
 	var failures []error
 	for _, child := range node.Content {
-		if resolveAlias(child).Kind == yaml.SequenceNode {
-			if nested, err := parseArray(child, ctx, item); err == nil {
+		child, childContext, err := resolveDirective(child, ctx)
+		if err != nil {
+			failures = append(failures, err)
+			continue
+		}
+		if child.Kind == yaml.SequenceNode {
+			if nested, err := parseArray(child, childContext, item); err == nil {
 				values = append(values, nested...)
 				continue
 			}
 		}
-		value, err := item(child, ctx)
+		value, err := item(child, childContext)
 		if err != nil {
 			failures = append(failures, newError(child, ctx, "array item is invalid because", err))
 			continue

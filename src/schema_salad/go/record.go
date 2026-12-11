@@ -54,7 +54,12 @@ func optionalField[T any](r *recordReader, name string, load loader[T]) T {
 	if !found {
 		return value
 	}
-	value, err := load(node, r.ctx)
+	node, ctx, err := resolveDirective(node, r.ctx)
+	if err != nil {
+		r.failures = append(r.failures, err)
+		return value
+	}
+	value, err = load(node, ctx)
 	if err != nil {
 		r.failures = append(r.failures, newError(node, r.ctx, "the `"+name+"` field is not valid because:", err))
 	}
