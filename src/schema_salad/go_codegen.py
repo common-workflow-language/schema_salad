@@ -140,10 +140,11 @@ class GoField(NamedTuple):
 def doc_to_comment(uri: str, summary: str, doc: str | list[str] | None, indent: str = "") -> str:
     """Generate a Go comment from a summary and a schema salad doc field."""
     text = "\n".join(doc) if isinstance(doc, MutableSequence) else doc or ""
-    lines = [f"{summary} {uri}"]
+    lines = [f" {summary} {uri}"]
     if text.strip():
-        lines += ["", *text.strip().splitlines()]
-    return "".join(f"{indent}// {line}".rstrip() + "\n" for line in lines)
+        margin = " " if indent else "\t"
+        lines += ["", *(f"{margin}{line}" for line in text.strip().splitlines())]
+    return "".join(f"{indent}//{line}".rstrip() + "\n" for line in lines)
 
 
 def interface(name: str, comment: str, parents: list[str]) -> str:
