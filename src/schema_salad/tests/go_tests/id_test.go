@@ -96,3 +96,11 @@ func TestImportFragment(t *testing.T) {
 		t.Fatalf("unexpected error %v", err)
 	}
 }
+
+func TestSaveNumberKeys(t *testing.T) {
+	saved := Save(map[any]any{1: "a", 2: "b"}, location, true)
+	expected := map[string]any{"1": "a", "2": "b"}
+	if !reflect.DeepEqual(saved, expected) {
+		t.Errorf("expected %v, got %v", expected, saved)
+	}
+}
