@@ -1,0 +1,20 @@
+- name: Step
+  type: record
+  fields:
+    id:
+      type: string
+      jsonldPredicate: "@id"
+
+- name: Workflow
+  type: record
+  documentRoot: true
+  fields:
+    id:
+      type: string?
+      jsonldPredicate: "@id"
+    steps: Step[]
+    nested:
+      type: Step?
+      jsonldPredicate:
+        _id: "http://example.com/nested"
+        subscope: run

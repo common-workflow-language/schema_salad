@@ -1,0 +1,19 @@
+- name: Entry
+  type: record
+  fields:
+    name: string
+    value: string
+
+- name: Registry
+  type: record
+  documentRoot: true
+  fields:
+    entries:
+      type: Entry[]
+      jsonldPredicate:
+        mapSubject: name
+        mapPredicate: value
+    strict:
+      type: Entry[]?
+      jsonldPredicate:
+        mapSubject: name

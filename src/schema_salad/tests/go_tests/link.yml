@@ -1,0 +1,14 @@
+- name: Link
+  type: record
+  documentRoot: true
+  fields:
+    target:
+      type: string
+      jsonldPredicate:
+        _type: "@id"
+    others:
+      type: string[]?
+      jsonldPredicate:
+        _type: "@id"
+        refScope: 0
+        noLinkCheck: true

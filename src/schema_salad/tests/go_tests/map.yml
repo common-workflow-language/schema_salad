@@ -1,0 +1,46 @@
+$base: "https://example.com/map#"
+$namespaces:
+  sld: "https://w3id.org/cwl/salad#"
+$graph:
+  - name: Scores
+    type: map
+    values: int
+  - name: Labels
+    type: map
+    values: string
+  - name: Flat
+    type: map
+    values:
+      type: array
+      items: int
+  - name: Kept
+    type: map
+    values:
+      type: array
+      items: int
+    jsonldPredicate:
+      _id: "https://example.com/map#kept"
+      _container: "@list"
+  - name: Fixed
+    type: record
+    jsonldPredicate:
+      _id: "https://example.com/map#numbered"
+      _container: "@list"
+    fields:
+      - name: numbers
+        type: int[]
+        jsonldPredicate: "https://example.com/map#numbers"
+  - name: Table
+    type: record
+    documentRoot: true
+    fields:
+      - name: scores
+        type: Scores
+      - name: labels
+        type: Labels
+      - name: flat
+        type: Flat?
+      - name: kept
+        type: Kept?
+      - name: fixed
+        type: Fixed?

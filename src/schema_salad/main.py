@@ -118,7 +118,7 @@ def arg_parser() -> argparse.ArgumentParser:
         type=str,
         metavar="LANGUAGE",
         help="Generate classes in target language, currently supported: "
-        "`python`, `java`, `typescript`, `dotnet`, `cpp`, `dlang`",
+        "`python`, `java`, `typescript`, `dotnet`, `cpp`, `dlang`, `go`",
     )
     output_exclusive.add_argument(
         "--print-oneline",
@@ -136,7 +136,7 @@ def arg_parser() -> argparse.ArgumentParser:
         "--codegen-target",
         type=str,
         default=None,
-        help="Defaults to `sys.stdout` for Python/C++/Dlang and `./` for Java/TypeScript/.Net",
+        help="Defaults to `sys.stdout` for Python/C++/Dlang and `./` for Java/TypeScript/.Net/Go",
     )
 
     codegen_opts.add_argument(
@@ -144,7 +144,7 @@ def arg_parser() -> argparse.ArgumentParser:
         type=str,
         metavar="DIRECTORY",
         default=None,
-        help="Directory of example documents for test case generation (Java/TypeScript/.Net/Dlang only).",
+        help="Directory of example documents for test case generation (Java/TypeScript/.Net/Dlang/Go only).",
     )
 
     codegen_opts.add_argument(
@@ -153,7 +153,7 @@ def arg_parser() -> argparse.ArgumentParser:
         metavar="DOTTED.PACKAGE",
         default=None,
         help="Optional override of the package name which is otherwise derived "
-        "from the base URL (Java/TypeScript/.Net/Dlang only).",
+        "from the base URL (Java/TypeScript/.Net/Dlang/Go only).",
     )
 
     codegen_opts.add_argument(

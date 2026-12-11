@@ -1,0 +1,33 @@
+- name: Kind
+  type: enum
+  symbols: ["null", string, int]
+
+- name: ArraySchema
+  type: record
+  fields:
+    type:
+      type:
+        type: enum
+        name: ArrayKind
+        symbols: ["https://w3id.org/cwl/salad#array"]
+      jsonldPredicate:
+        _id: "@type"
+        _type: "@vocab"
+    items:
+      type: [Kind, ArraySchema]
+      jsonldPredicate:
+        _type: "@vocab"
+
+- name: Param
+  type: record
+  documentRoot: true
+  fields:
+    spec:
+      type:
+        - Kind
+        - ArraySchema
+        - type: array
+          items: [Kind, ArraySchema]
+      jsonldPredicate:
+        _type: "@vocab"
+        typeDSL: true

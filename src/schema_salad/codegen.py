@@ -12,6 +12,7 @@ from .cpp_codegen import CppCodeGen
 from .dlang_codegen import DlangCodeGen
 from .dotnet_codegen import DotNetCodeGen
 from .exceptions import SchemaSaladException
+from .go_codegen import GoCodeGen
 from .java_codegen import JavaCodeGen
 from .python_codegen import PythonCodeGen
 from .ref_resolver import Loader
@@ -109,6 +110,14 @@ def codegen(
             gen = TypeScriptCodeGen(base, target=target, package=pkg, examples=examples)
         case "dotnet":
             gen = DotNetCodeGen(base, target=target, package=pkg, examples=examples)
+        case "go":
+            gen = GoCodeGen(
+                target=target,
+                examples=examples,
+                package=pkg,
+                copyright=copyright,
+                salad_version=salad_version,
+            )
         case _:
             raise SchemaSaladException(f"Unsupported code generation language {lang!r}")
 
