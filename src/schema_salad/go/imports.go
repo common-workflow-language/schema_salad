@@ -87,7 +87,7 @@ func fetch(uri string) ([]byte, error) {
 	if parsed.Scheme == "file" {
 		return os.ReadFile(filepath.FromSlash(parsed.Path))
 	}
-	response, err := http.Get(uri)
+	response, err := httpClient.Get(uri)
 	if err != nil {
 		return nil, err
 	}
