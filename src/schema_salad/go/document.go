@@ -48,6 +48,7 @@ func documentContext(root *yaml.Node, ctx *parseContext) (*yaml.Node, *parseCont
 		case "$namespaces":
 			err = value.Decode(&ctx.namespaces)
 		case "$schemas":
+			err = value.Decode(&ctx.schemas)
 		case "$graph":
 			graph = value
 		default:
