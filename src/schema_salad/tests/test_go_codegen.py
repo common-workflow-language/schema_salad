@@ -19,10 +19,22 @@ def test_record_gen(tmp_path: Path) -> None:
     types = (tmp_path / "types.go").read_text()
     assert "// A record of primitive fields.\n" in types
     assert "\t// The name of the record.\n" in types
-    shutil.copy(get_data("tests/go_tests/record_test.go"), tmp_path)
-    assert not subprocess.check_output(["gofmt", "-l", str(tmp_path)])
-    run_go(tmp_path, "vet", "./...")
-    run_go(tmp_path, "test", "./...")
+    check_go(tmp_path, "tests/go_tests/record_test.go")
+
+
+def test_basket_gen(tmp_path: Path) -> None:
+    """End to end test of Go generator using the basket schema."""
+    go_codegen("tests/basket_schema.yml", tmp_path)
+    shutil.copy(get_data("tests/basket.yml"), tmp_path)
+    check_go(tmp_path, "tests/go_tests/basket_test.go")
+
+
+def check_go(target: Path, go_test: str) -> None:
+    """Check the formatting of the generated package and run the given Go test."""
+    shutil.copy(get_data(go_test), target)
+    assert not subprocess.check_output(["gofmt", "-l", str(target)])
+    run_go(target, "vet", "./...")
+    run_go(target, "test", "./...")
 
 
 def go_codegen(schema: str, target: Path) -> None:
