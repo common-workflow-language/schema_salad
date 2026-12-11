@@ -36,12 +36,20 @@ func newRecordReader(node *yaml.Node, ctx *parseContext) (*recordReader, error) 
 	return reader, nil
 }
 
+func (r *recordReader) fail(node *yaml.Node, message string, causes ...error) {
+	r.failures = append(r.failures, newError(node, r.ctx, message, causes...))
+}
+
+func (r *recordReader) invalid(node *yaml.Node, name string, cause error) {
+	r.fail(node, "the `"+name+"` field is not valid because:", cause)
+}
+
 func requiredField[T any](r *recordReader, name string, load loader[T]) T {
 	var value T
 	if node, found := r.values[name]; !found || isNull(node) {
 		r.known = append(r.known, name)
 		message := "missing required field `" + name + "`"
-		r.failures = append(r.failures, newError(r.node, r.ctx, message))
+		r.fail(r.node, message)
 		return value
 	}
 	return optionalField(r, name, load)
@@ -61,7 +69,7 @@ func optionalField[T any](r *recordReader, name string, load loader[T]) T {
 	}
 	value, err = load(node, ctx)
 	if err != nil {
-		r.failures = append(r.failures, newError(node, r.ctx, "the `"+name+"` field is not valid because:", err))
+		r.invalid(node, name, err)
 	}
 	return value
 }
@@ -80,7 +88,7 @@ func optionalID(r *recordReader, name string) string {
 		raw, err = r.ctx.expand(raw, expansion{scopedID: true, refScope: noRefScope})
 	}
 	if err != nil {
-		r.failures = append(r.failures, newError(node, r.ctx, "the `"+name+"` field is not valid because:", err))
+		r.invalid(node, name, err)
 		return ""
 	}
 	r.ctx.baseURI = raw
@@ -90,7 +98,7 @@ func optionalID(r *recordReader, name string) string {
 func requiredID(r *recordReader, name string) string {
 	if node, found := r.values[name]; (!found || isNull(node)) && r.docRoot == "" {
 		r.known = append(r.known, name)
-		r.failures = append(r.failures, newError(r.node, r.ctx, "missing "+name))
+		r.fail(r.node, "missing "+name)
 		return ""
 	}
 	return optionalID(r, name)
@@ -99,7 +107,7 @@ func requiredID(r *recordReader, name string) string {
 func classField[T ~string](r *recordReader, name string, class string, load loader[T]) T {
 	value := requiredField(r, name, load)
 	if value != "" && string(value) != class && string(value) != vocabulary[class] {
-		r.failures = append(r.failures, newError(r.node, r.ctx, "tried `"+class+"` but"))
+		r.fail(r.node, "tried `"+class+"` but")
 	}
 	return value
 }
@@ -113,16 +121,16 @@ func (r *recordReader) finish(typeName string) (map[string]any, error) {
 		if !strings.Contains(key.Value, ":") {
 			expected := "`" + strings.Join(r.known, "`, `") + "`"
 			message := "invalid field `" + key.Value + "`, expected one of: " + expected
-			r.failures = append(r.failures, newError(key, r.ctx, message))
+			r.fail(key, message)
 			continue
 		}
 		var value any
 		if err := r.values[key.Value].Decode(&value); err != nil {
-			r.failures = append(r.failures, newError(key, r.ctx, "the `"+key.Value+"` field is not valid because:", err))
+			r.invalid(key, key.Value, err)
 		}
 		name, err := r.ctx.expand(key.Value, expansion{refScope: noRefScope})
 		if err != nil {
-			r.failures = append(r.failures, newError(key, r.ctx, err.Error()))
+			r.fail(key, err.Error())
 		}
 		extensions[name] = value
 	}
