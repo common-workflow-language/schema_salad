@@ -53,3 +53,18 @@ func TestOptionalAndArrayFields(t *testing.T) {
 		t.Fatalf("unexpected record %+v", record)
 	}
 }
+
+func TestEnum(t *testing.T) {
+	base := "name: a\ncount: 2\nratio: 1.5\nactive: true\nscores: []\n"
+	loaded, err := LoadDocumentBytes([]byte(base+"color: light_red\n"), "ok.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if color := loaded.(*Record).Color; color == nil || string(*color) != "light_red" {
+		t.Fatalf("unexpected color %v", color)
+	}
+	_, err = LoadDocumentBytes([]byte(base+"color: blue\n"), "bad.yml")
+	if err == nil || !strings.Contains(err.Error(), "Expected one of ('light_red', 'green')") {
+		t.Fatalf("unexpected error %v", err)
+	}
+}

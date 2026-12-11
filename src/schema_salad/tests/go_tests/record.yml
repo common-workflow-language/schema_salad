@@ -13,3 +13,8 @@
     size: int?
     tags: string[]?
     scores: float[]
+    color:
+      type:
+        - "null"
+        - type: enum
+          symbols: [light_red, green]

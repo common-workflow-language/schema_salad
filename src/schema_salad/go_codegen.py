@@ -8,7 +8,7 @@ from typing import Any, Final, NamedTuple
 
 from .codegen_base import CodeGenBase, TypeDef
 from .exceptions import SchemaException
-from .schema import shortname
+from .schema import avro_field_name, shortname
 
 GO_VERSION: Final = "1.22"
 
@@ -131,6 +131,15 @@ def doc_to_comment(uri: str, summary: str, doc: str | list[str] | None, indent: 
     return "".join(f"{indent}// {line}".rstrip() + "\n" for line in lines)
 
 
+def enum(name: str, comment: str, symbols: dict[str, str]) -> str:
+    """Return the type and constant declarations for a given enum."""
+    width = max(map(len, symbols))
+    constants = "".join(
+        f'\t{constant:<{width}} {name} = "{value}"\n' for constant, value in symbols.items()
+    )
+    return f"{comment}type {name} string\n\nconst (\n{constants})\n"
+
+
 def function(loader: TypeDef) -> str:
     """Return the loader function for a given composed type."""
     signature = f"func {loader.name}(node *yaml.Node, ctx *loadContext)"
@@ -174,6 +183,7 @@ class GoCodeGen(CodeGenBase):
         self.module: Final = module_path(package)
         self.package: Final = package_name(self.module)
         self.structs: Final[list[str]] = []
+        self.enums: Final[dict[str, str]] = {}
         self.record_loaders: Final[list[str]] = []
         self.fields: list[GoField] = []
         self.class_comment = ""
@@ -218,12 +228,38 @@ class GoCodeGen(CodeGenBase):
             case {"type": "record" | "https://w3id.org/cwl/salad#record", "name": name}:
                 classname = exported_name(shortname(name))
                 return self.declare_type(primitive(f"load{classname}", f"*{classname}"))
+            case {
+                "type": "enum" | "https://w3id.org/cwl/salad#enum",
+                "symbols": symbols,
+                "name": name,
+                **rest,
+            }:
+                return self.enum_loader(name, symbols, rest.get("doc"))
             case str(decl) if decl in prims:
                 return prims[decl]
             case str(decl):
                 return self.collected_types[f"load{exported_name(shortname(decl))}"]
             case _:
                 raise SchemaException(f"Unsupported type {type_declaration!r}")
+
+    def enum_loader(self, name: str, symbols: list[str], doc: str | list[str] | None) -> TypeDef:
+        """Construct the TypeDef for the given enum loader."""
+        typename = exported_name(shortname(name).removeprefix("anon."))
+        constants: dict[str, str] = {}
+        for symbol in symbols:
+            self.add_vocab(shortname(symbol), symbol)
+            value = avro_field_name(symbol)
+            constants[typename + exported_name(value)] = value
+        comment = doc_to_comment(name, "Auto-generated enumeration for", doc)
+        self.enums[typename] = enum(typename, comment, constants)
+        arguments = ", ".join(constants)
+        return self.declare_type(
+            TypeDef(
+                f"load{typename}",
+                f"return loadEnum(node, ctx, {arguments})",
+                instance_type=typename,
+            )
+        )
 
     def union_loader(self, type_declaration: MutableSequence[Any]) -> TypeDef:
         """Construct the TypeDef for the given union of types."""
@@ -313,5 +349,5 @@ class GoCodeGen(CodeGenBase):
         """Trigger to generate the epilouge code."""
         composed = [function(loader) for loader in self.collected_types.values() if loader.init]
         root = f"var rootLoader = erase({root_loader.name})\n"
-        self.write_source("types.go", self.structs)
+        self.write_source("types.go", self.structs + list(self.enums.values()))
         self.write_source("loaders.go", self.record_loaders + composed + [root])
