@@ -130,3 +130,11 @@ def test_union_gen(tmp_path: Path) -> None:
     """End to end test of Go generator using a schema with a recursive named union."""
     go_codegen("tests/go_tests/union.yml", tmp_path)
     check_go(tmp_path, "tests/go_tests/union_test.go")
+
+
+def test_cwl_gen(tmp_path: Path) -> None:
+    """End to end test of Go generator using the CWL schema."""
+    go_codegen("tests/test_schema/CommonWorkflowLanguage.yml", tmp_path)
+    documents = Path(str(get_data("tests/test_real_cwl")))
+    shutil.copytree(documents, tmp_path, dirs_exist_ok=True)
+    check_go(tmp_path, "tests/go_tests/cwl_test.go")
