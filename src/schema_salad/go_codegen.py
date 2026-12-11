@@ -381,6 +381,18 @@ class GoCodeGen(CodeGenBase):
         self.structs.append(struct(name, self.class_comment, self.fields))
         self.record_loaders.append(record_loader(name, shortname(classname), self.fields))
 
+    def wrap(self, name: str, helper: str, inner: TypeDef, *arguments: str) -> TypeDef:
+        """Construct the TypeDef for a runtime loader around another loader."""
+        call = ", ".join(["node", "ctx", *arguments, inner.name])
+        return self.declare_type(
+            TypeDef(
+                name,
+                f"return {helper}({call})",
+                instance_type=inner.instance_type,
+                loader_type=inner.loader_type,
+            )
+        )
+
     def uri_loader(
         self,
         inner: TypeDef,
@@ -398,14 +410,7 @@ class GoCodeGen(CodeGenBase):
             f"linkRules{{expansion{{{str(scoped_id).lower()}, {str(vocab_term).lower()}, "
             f"{scope}}}, {str(bool(no_link_check)).lower()}}}"
         )
-        return self.declare_type(
-            TypeDef(
-                f"loadURI{flags}{stem(inner)}",
-                f"return parseURI(node, ctx, {rules}, {inner.name})",
-                instance_type=inner.instance_type,
-                loader_type=inner.loader_type,
-            )
-        )
+        return self.wrap(f"loadURI{flags}{stem(inner)}", "parseURI", inner, rules)
 
     def idmap_loader(
         self, field: str, inner: TypeDef, map_subject: str, map_predicate: str | None
@@ -414,40 +419,19 @@ class GoCodeGen(CodeGenBase):
         predicate = map_predicate or ""
         suffix = f"By{self.safe_name(map_subject)}"
         suffix += f"Or{self.safe_name(predicate)}" if predicate else ""
-        arguments = f'"{map_subject}", "{predicate}", {inner.name}'
-        return self.declare_type(
-            TypeDef(
-                f"loadIDMap{stem(inner)}{suffix}",
-                f"return parseIDMap(node, ctx, {arguments})",
-                instance_type=inner.instance_type,
-                loader_type=inner.loader_type,
-            )
-        )
+        arguments = (f'"{map_subject}"', f'"{predicate}"')
+        return self.wrap(f"loadIDMap{stem(inner)}{suffix}", "parseIDMap", inner, *arguments)
 
     def typedsl_loader(self, inner: TypeDef, ref_scope: int | None) -> TypeDef:
         """Construct the TypeDef for the given DSL loader."""
         scope = -1 if ref_scope is None else ref_scope
         rules = f"dslRules{{{scope}, {str(self.nested_arrays).lower()}}}"
         suffix = "" if ref_scope is None else f"Scope{ref_scope}"
-        return self.declare_type(
-            TypeDef(
-                f"loadTypeDSL{suffix}{stem(inner)}",
-                f"return parseTypeDSL(node, ctx, {rules}, {inner.name})",
-                instance_type=inner.instance_type,
-                loader_type=inner.loader_type,
-            )
-        )
+        return self.wrap(f"loadTypeDSL{suffix}{stem(inner)}", "parseTypeDSL", inner, rules)
 
     def secondaryfilesdsl_loader(self, inner: TypeDef) -> TypeDef:
         """Construct the TypeDef for secondary files."""
-        return self.declare_type(
-            TypeDef(
-                f"loadSecondaryFiles{stem(inner)}",
-                f"return parseSecondaryFiles(node, ctx, {inner.name})",
-                instance_type=inner.instance_type,
-                loader_type=inner.loader_type,
-            )
-        )
+        return self.wrap(f"loadSecondaryFiles{stem(inner)}", "parseSecondaryFiles", inner)
 
     def abstract_ancestors(self, name: str) -> list[str]:
         """Return the abstract records that a given record inherits from."""
