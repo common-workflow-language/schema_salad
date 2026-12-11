@@ -56,29 +56,6 @@ func importDocument(_ *yaml.Node, uri string, ctx *parseContext) (*yaml.Node, *p
 	return parseDocument(data, uri, uri, ctx.namespaces)
 }
 
-func parseDocument(data []byte, file string, uri string, namespaces map[string]string) (*yaml.Node, *parseContext, error) {
-	var document yaml.Node
-	if err := yaml.Unmarshal(data, &document); err != nil {
-		return nil, nil, err
-	}
-	if len(document.Content) == 0 {
-		return nil, nil, errors.New(file + ": empty document")
-	}
-	location, err := url.Parse(uri)
-	if err != nil {
-		return nil, nil, err
-	}
-	base := *location
-	base.Fragment, base.RawFragment = "", ""
-	ctx := &parseContext{file: file, fileURI: location, baseURI: base.String(), namespaces: namespaces}
-	root, ctx, err := documentContext(document.Content[0], ctx)
-	if err != nil {
-		return nil, nil, err
-	}
-	ctx.docRoot = ctx.baseURI
-	return root, ctx, nil
-}
-
 func fetch(uri string) ([]byte, error) {
 	parsed, err := url.Parse(uri)
 	if err != nil {
