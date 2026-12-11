@@ -144,7 +144,7 @@ def arg_parser() -> argparse.ArgumentParser:
         type=str,
         metavar="DIRECTORY",
         default=None,
-        help="Directory of example documents for test case generation (Java/TypeScript/.Net/Dlang only).",
+        help="Directory of example documents for test case generation (Java/TypeScript/.Net/Dlang/Go only).",
     )
 
     codegen_opts.add_argument(

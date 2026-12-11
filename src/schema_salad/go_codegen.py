@@ -1,6 +1,7 @@
 """Go code generator for a given schema salad definition."""
 
 import re
+import shutil
 from collections.abc import MutableSequence
 from importlib.resources import files
 from pathlib import Path
@@ -123,6 +124,22 @@ def union_of(alternates: list[TypeDef]) -> TypeDef:
         "loadUnionOf" + "Or".join(stem(alternate) for alternate in alternates),
         f"return anyOf(node, ctx, {erased})",
         instance_type="any",
+    )
+
+
+def example_tests(names: list[str]) -> str:
+    """Return the Go tests that load the given example documents."""
+    listing = "".join(f'\t\t"{name}",\n' for name in names)
+    return (
+        'import (\n\t"os"\n\t"testing"\n)\n\n'
+        "func TestExamples(t *testing.T) {\n"
+        f"\tfor _, name := range []string{{\n{listing}\t}} {{\n"
+        '\t\tpath := "testdata/examples/" + name\n'
+        "\t\tif _, err := LoadDocument(path); err != nil {\n\t\t\tt.Error(err)\n\t\t}\n"
+        "\t\tdata, err := os.ReadFile(path)\n"
+        "\t\tif err != nil {\n\t\t\tt.Fatal(err)\n\t\t}\n"
+        "\t\tif _, err := LoadDocumentBytes(data, path); err != nil {\n\t\t\tt.Error(err)\n\t\t}\n"
+        "\t}\n}\n"
     )
 
 
@@ -252,10 +269,16 @@ class GoCodeGen(CodeGenBase):
     """Generation of Go code for a given Schema Salad definition."""
 
     def __init__(
-        self, target: str | None, package: str, copyright: str | None, salad_version: str
+        self,
+        target: str | None,
+        examples: str | None,
+        package: str,
+        copyright: str | None,
+        salad_version: str,
     ) -> None:
         """Initialize the Go codegen."""
         super().__init__()
+        self.examples: Final = examples
         self.target: Final = Path(target or ".")
         self.module: Final = module_path(package)
         self.package: Final = package_name(self.module)
@@ -511,6 +534,16 @@ class GoCodeGen(CodeGenBase):
         """Construct the TypeDef for secondary files."""
         return self.wrap(f"loadSecondaryFiles{stem(inner)}", "parseSecondaryFiles", inner)
 
+    def write_examples(self, examples: str) -> None:
+        """Copy the example documents and write the tests that load the valid ones."""
+        copied = self.target / "testdata" / "examples"
+        shutil.rmtree(copied, ignore_errors=True)
+        shutil.copytree(examples, copied)
+        names = sorted(p.name for p in copied.iterdir() if p.name.startswith("valid"))
+        if names:
+            body = example_tests(names)
+            self.write_file("examples_test.go", f"{self.header}\npackage {self.package}\n\n{body}")
+
     def epilogue(self, root_loader: TypeDef) -> None:
         """Trigger to generate the epilouge code."""
         composed = [function(loader) for loader in self.collected_types.values() if loader.init]
@@ -519,3 +552,5 @@ class GoCodeGen(CodeGenBase):
         declarations = self.structs + list(self.enums.values()) + self.hierarchy.interface_methods()
         self.write_source("types.go", declarations)
         self.write_source("loaders.go", self.record_loaders + composed + [root, vocabulary])
+        if self.examples:
+            self.write_examples(self.examples)

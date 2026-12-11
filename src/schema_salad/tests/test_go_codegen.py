@@ -97,6 +97,21 @@ def test_copyright(tmp_path: Path) -> None:
     run_go(tmp_path, "vet", "./...")
 
 
+def test_examples_gen(tmp_path: Path) -> None:
+    """End to end test of Go generator using a directory of example documents."""
+    examples = tmp_path / "examples"
+    examples.mkdir()
+    (examples / "valid_record.yml").write_text(
+        "count: 1\nratio: 1\nactive: true\nscores: []\nname: a\n"
+    )
+    (examples / "invalid_record.yml").write_text("count: a\n")
+    target = tmp_path / "package"
+    go_codegen("tests/go_tests/record.yml", target, "--codegen-examples", str(examples))
+    assert "invalid_record.yml" not in (target / "examples_test.go").read_text()
+    assert not subprocess.check_output(["gofmt", "-l", str(target)])
+    run_go(target, "test", "./...")
+
+
 def go_codegen(schema: str, target: Path, *options: str) -> None:
     """Help using the Go code generation function."""
     argv = ["--codegen", "go", "--codegen-package", "example.com/salad"]
