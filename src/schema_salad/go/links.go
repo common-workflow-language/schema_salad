@@ -14,7 +14,7 @@ type linkRules struct {
 	noLinkCheck bool
 }
 
-func loadURI[T any](node *yaml.Node, ctx *loadContext, rules linkRules, inner loader[T]) (T, error) {
+func parseURI[T any](node *yaml.Node, ctx *parseContext, rules linkRules, inner loader[T]) (T, error) {
 	var zero T
 	node = resolveAlias(node)
 	if node.Kind != yaml.SequenceNode {
@@ -36,7 +36,7 @@ func loadURI[T any](node *yaml.Node, ctx *loadContext, rules linkRules, inner lo
 	return inner(&sequence, ctx)
 }
 
-func expandLink(node *yaml.Node, ctx *loadContext, rules linkRules) (*yaml.Node, error) {
+func expandLink(node *yaml.Node, ctx *parseContext, rules linkRules) (*yaml.Node, error) {
 	if node.Kind != yaml.ScalarNode || node.ShortTag() != "!!str" {
 		return node, nil
 	}

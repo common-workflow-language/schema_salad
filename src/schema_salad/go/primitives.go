@@ -7,7 +7,7 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-func loadScalar[T any](node *yaml.Node, ctx *loadContext, expected string, tags ...string) (T, error) {
+func parseScalar[T any](node *yaml.Node, ctx *parseContext, expected string, tags ...string) (T, error) {
 	var value T
 	node = resolveAlias(node)
 	for _, tag := range tags {
@@ -21,32 +21,32 @@ func loadScalar[T any](node *yaml.Node, ctx *loadContext, expected string, tags 
 	return value, newError(node, ctx, "Expected a "+expected+" but got "+describe(node))
 }
 
-func loadString(node *yaml.Node, ctx *loadContext) (string, error) {
+func parseString(node *yaml.Node, ctx *parseContext) (string, error) {
 	node = resolveAlias(node)
 	if node.Kind == yaml.ScalarNode && node.ShortTag() == "!!timestamp" {
 		return node.Value, nil
 	}
-	return loadScalar[string](node, ctx, "str", "!!str")
+	return parseScalar[string](node, ctx, "str", "!!str")
 }
 
-func loadInt(node *yaml.Node, ctx *loadContext) (int32, error) {
-	return loadScalar[int32](node, ctx, "int", "!!int")
+func parseInt(node *yaml.Node, ctx *parseContext) (int32, error) {
+	return parseScalar[int32](node, ctx, "int", "!!int")
 }
 
-func loadLong(node *yaml.Node, ctx *loadContext) (int64, error) {
-	return loadScalar[int64](node, ctx, "int", "!!int")
+func parseLong(node *yaml.Node, ctx *parseContext) (int64, error) {
+	return parseScalar[int64](node, ctx, "int", "!!int")
 }
 
-func loadFloat(node *yaml.Node, ctx *loadContext) (float64, error) {
-	return loadScalar[float64](node, ctx, "float", "!!float", "!!int")
+func parseFloat(node *yaml.Node, ctx *parseContext) (float64, error) {
+	return parseScalar[float64](node, ctx, "float", "!!float", "!!int")
 }
 
-func loadBool(node *yaml.Node, ctx *loadContext) (bool, error) {
-	return loadScalar[bool](node, ctx, "bool", "!!bool")
+func parseBool(node *yaml.Node, ctx *parseContext) (bool, error) {
+	return parseScalar[bool](node, ctx, "bool", "!!bool")
 }
 
-func loadEnum[T ~string](node *yaml.Node, ctx *loadContext, symbols ...T) (T, error) {
-	value, err := loadString(node, ctx)
+func parseEnum[T ~string](node *yaml.Node, ctx *parseContext, symbols ...T) (T, error) {
+	value, err := parseString(node, ctx)
 	if err == nil && slices.Contains(symbols, T(value)) {
 		return T(value), nil
 	}
@@ -58,7 +58,7 @@ func loadEnum[T ~string](node *yaml.Node, ctx *loadContext, symbols ...T) (T, er
 	return "", newError(resolveAlias(node), ctx, expected)
 }
 
-func loadNull(node *yaml.Node, ctx *loadContext) (any, error) {
+func parseNull(node *yaml.Node, ctx *parseContext) (any, error) {
 	node = resolveAlias(node)
 	if node.Kind == yaml.ScalarNode && node.ShortTag() == "!!null" {
 		return nil, nil

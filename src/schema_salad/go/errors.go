@@ -23,7 +23,7 @@ func (e *ValidationError) Error() string {
 	return text
 }
 
-func newError(node *yaml.Node, ctx *loadContext, message string, causes ...error) error {
+func newError(node *yaml.Node, ctx *parseContext, message string, causes ...error) error {
 	return &ValidationError{
 		File:    ctx.file,
 		Line:    node.Line,
@@ -49,7 +49,7 @@ func describe(node *yaml.Node) string {
 
 var typeNames = map[string]string{"timestamp": "str"}
 
-func wrongType(node *yaml.Node, ctx *loadContext, valid string) error {
+func wrongType(node *yaml.Node, ctx *parseContext, valid string) error {
 	message := "Value is a " + describe(node) + ", but valid type for this field is " + valid + "."
 	return newError(node, ctx, message)
 }

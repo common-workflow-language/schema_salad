@@ -51,12 +51,12 @@ def primitive(loader: str, go_type: str) -> TypeDef:
     return TypeDef(loader, "", instance_type=go_type)
 
 
-_string_type_def: Final = primitive("loadString", "string")
-_int_type_def: Final = primitive("loadInt", "int32")
-_long_type_def: Final = primitive("loadLong", "int64")
-_float_type_def: Final = primitive("loadFloat", "float64")
-_bool_type_def: Final = primitive("loadBool", "bool")
-_null_type_def: Final = primitive("loadNull", "any")
+_string_type_def: Final = primitive("parseString", "string")
+_int_type_def: Final = primitive("parseInt", "int32")
+_long_type_def: Final = primitive("parseLong", "int64")
+_float_type_def: Final = primitive("parseFloat", "float64")
+_bool_type_def: Final = primitive("parseBool", "bool")
+_null_type_def: Final = primitive("parseNull", "any")
 
 _XSD: Final = "http://www.w3.org/2001/XMLSchema#"
 
@@ -76,14 +76,14 @@ prims: Final = {
 
 def stem(loader: TypeDef) -> str:
     """Return the part of a loader name that describes its type."""
-    return loader.name.removeprefix("load")
+    return loader.name.removeprefix("parse").removeprefix("load")
 
 
 def array_of(item: TypeDef) -> TypeDef:
     """Construct the TypeDef for the given array loader."""
     return TypeDef(
         f"loadArrayOf{stem(item)}",
-        f"return loadArray(node, ctx, {item.name})",
+        f"return parseArray(node, ctx, {item.name})",
         instance_type=f"[]{item.instance_type}",
     )
 
@@ -92,7 +92,7 @@ def optional_of(item: TypeDef) -> TypeDef:
     """Construct the TypeDef for the given optional loader."""
     go_type = str(item.instance_type)
     nilable = go_type == "any" or go_type.startswith(("*", "[]"))
-    helper = "loadNullable" if nilable else "loadOptional"
+    helper = "parseNullable" if nilable else "parseOptional"
     return TypeDef(
         f"loadOptional{stem(item)}",
         f"return {helper}(node, ctx, {item.name})",
@@ -147,7 +147,7 @@ def enum(name: str, comment: str, symbols: dict[str, str]) -> str:
 
 def function(loader: TypeDef) -> str:
     """Return the loader function for a given composed type."""
-    signature = f"func {loader.name}(node *yaml.Node, ctx *loadContext)"
+    signature = f"func {loader.name}(node *yaml.Node, ctx *parseContext)"
     return f"{signature} ({loader.instance_type}, error) {{\n\t{loader.init}\n}}\n"
 
 
@@ -183,7 +183,7 @@ def record_loader(name: str, class_name: str, fields: list[GoField]) -> str:
         for field in fields
     )
     return (
-        f"func load{name}(node *yaml.Node, ctx *loadContext) (*{name}, error) {{\n"
+        f"func load{name}(node *yaml.Node, ctx *parseContext) (*{name}, error) {{\n"
         "\treader, err := newRecordReader(node, ctx)\n"
         "\tif err != nil {\n\t\treturn nil, err\n\t}\n"
         f"\tvalue := &{name}{{}}\n"
@@ -298,7 +298,7 @@ class GoCodeGen(CodeGenBase):
         return self.declare_type(
             TypeDef(
                 f"load{typename}",
-                f"return loadEnum(node, ctx, {arguments})",
+                f"return parseEnum(node, ctx, {arguments})",
                 instance_type=typename,
             )
         )
@@ -395,7 +395,7 @@ class GoCodeGen(CodeGenBase):
         return self.declare_type(
             TypeDef(
                 f"loadURI{flags}{stem(inner)}",
-                f"return loadURI(node, ctx, {rules}, {inner.name})",
+                f"return parseURI(node, ctx, {rules}, {inner.name})",
                 instance_type=inner.instance_type,
                 loader_type=inner.loader_type,
             )
@@ -412,7 +412,7 @@ class GoCodeGen(CodeGenBase):
         return self.declare_type(
             TypeDef(
                 f"loadIDMap{stem(inner)}{suffix}",
-                f"return loadIDMap(node, ctx, {arguments})",
+                f"return parseIDMap(node, ctx, {arguments})",
                 instance_type=inner.instance_type,
                 loader_type=inner.loader_type,
             )
@@ -426,7 +426,7 @@ class GoCodeGen(CodeGenBase):
         return self.declare_type(
             TypeDef(
                 f"loadTypeDSL{suffix}{stem(inner)}",
-                f"return loadTypeDSL(node, ctx, {rules}, {inner.name})",
+                f"return parseTypeDSL(node, ctx, {rules}, {inner.name})",
                 instance_type=inner.instance_type,
                 loader_type=inner.loader_type,
             )
@@ -437,7 +437,7 @@ class GoCodeGen(CodeGenBase):
         return self.declare_type(
             TypeDef(
                 f"loadSecondaryFiles{stem(inner)}",
-                f"return loadSecondaryFiles(node, ctx, {inner.name})",
+                f"return parseSecondaryFiles(node, ctx, {inner.name})",
                 instance_type=inner.instance_type,
                 loader_type=inner.loader_type,
             )

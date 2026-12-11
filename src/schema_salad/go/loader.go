@@ -2,7 +2,7 @@ package salad
 
 import "go.yaml.in/yaml/v3"
 
-type loadContext struct {
+type parseContext struct {
 	file    string
 	baseURI string
 	docRoot string
@@ -10,13 +10,13 @@ type loadContext struct {
 	namespaces map[string]string
 }
 
-func (c *loadContext) nested() *loadContext {
+func (c *parseContext) nested() *parseContext {
 	child := *c
 	child.docRoot = ""
 	return &child
 }
 
-type loader[T any] func(*yaml.Node, *loadContext) (T, error)
+type loader[T any] func(*yaml.Node, *parseContext) (T, error)
 
 func resolveAlias(node *yaml.Node) *yaml.Node {
 	for node.Kind == yaml.AliasNode {
@@ -25,7 +25,7 @@ func resolveAlias(node *yaml.Node) *yaml.Node {
 	return node
 }
 
-func loadArray[T any](node *yaml.Node, ctx *loadContext, item loader[T]) ([]T, error) {
+func parseArray[T any](node *yaml.Node, ctx *parseContext, item loader[T]) ([]T, error) {
 	node = resolveAlias(node)
 	if node.Kind != yaml.SequenceNode {
 		return nil, wrongType(node, ctx, "an array")
@@ -35,7 +35,7 @@ func loadArray[T any](node *yaml.Node, ctx *loadContext, item loader[T]) ([]T, e
 	var failures []error
 	for _, child := range node.Content {
 		if resolveAlias(child).Kind == yaml.SequenceNode {
-			if nested, err := loadArray(child, ctx, item); err == nil {
+			if nested, err := parseArray(child, ctx, item); err == nil {
 				values = append(values, nested...)
 				continue
 			}
@@ -57,7 +57,7 @@ func isNull(node *yaml.Node) bool {
 	return resolveAlias(node).ShortTag() == "!!null"
 }
 
-func loadNullable[T any](node *yaml.Node, ctx *loadContext, inner loader[T]) (T, error) {
+func parseNullable[T any](node *yaml.Node, ctx *parseContext, inner loader[T]) (T, error) {
 	if isNull(node) {
 		var zero T
 		return zero, nil
@@ -65,7 +65,7 @@ func loadNullable[T any](node *yaml.Node, ctx *loadContext, inner loader[T]) (T,
 	return inner(node, ctx)
 }
 
-func loadOptional[T any](node *yaml.Node, ctx *loadContext, inner loader[T]) (*T, error) {
+func parseOptional[T any](node *yaml.Node, ctx *parseContext, inner loader[T]) (*T, error) {
 	if isNull(node) {
 		return nil, nil
 	}
@@ -77,7 +77,7 @@ func loadOptional[T any](node *yaml.Node, ctx *loadContext, inner loader[T]) (*T
 }
 
 func erase[T any](load loader[T]) loader[any] {
-	return func(node *yaml.Node, ctx *loadContext) (any, error) {
+	return func(node *yaml.Node, ctx *parseContext) (any, error) {
 		value, err := load(node, ctx)
 		if err != nil {
 			return nil, err
@@ -86,7 +86,7 @@ func erase[T any](load loader[T]) loader[any] {
 	}
 }
 
-func anyOf(node *yaml.Node, ctx *loadContext, alternates ...loader[any]) (any, error) {
+func anyOf(node *yaml.Node, ctx *parseContext, alternates ...loader[any]) (any, error) {
 	var failures []error
 	for _, alternate := range alternates {
 		value, err := alternate(node, ctx)

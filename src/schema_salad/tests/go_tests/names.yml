@@ -1,0 +1,34 @@
+- name: Array
+  type: record
+  fields:
+    arrayValue: string
+
+- name: Context
+  type: record
+  fields:
+    contextValue: string
+
+- name: Enum
+  type: record
+  fields:
+    enumValue: string
+
+- name: Optional
+  type: record
+  fields:
+    optionalValue: string
+
+- name: URI
+  type: record
+  fields:
+    uriValue: string
+
+- name: Names
+  type: record
+  documentRoot: true
+  fields:
+    array: Array?
+    context: Context?
+    enum: Enum?
+    optional: Optional?
+    uri: URI?

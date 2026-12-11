@@ -6,7 +6,7 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-func loadIDMap[T any](node *yaml.Node, ctx *loadContext, subject string, predicate string, inner loader[T]) (T, error) {
+func parseIDMap[T any](node *yaml.Node, ctx *parseContext, subject string, predicate string, inner loader[T]) (T, error) {
 	var zero T
 	node = resolveAlias(node)
 	if node.Kind != yaml.MappingNode {
