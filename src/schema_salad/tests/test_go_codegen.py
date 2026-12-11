@@ -25,6 +25,9 @@ def test_record_gen(tmp_path: Path) -> None:
 def test_basket_gen(tmp_path: Path) -> None:
     """End to end test of Go generator using the basket schema."""
     go_codegen("tests/basket_schema.yml", tmp_path)
+    types = (tmp_path / "types.go").read_text()
+    assert "// Auto-generated interface for " in types
+    assert "// Auto-generated class implementation for " in types
     shutil.copy(get_data("tests/basket.yml"), tmp_path)
     check_go(tmp_path, "tests/go_tests/basket_test.go")
 

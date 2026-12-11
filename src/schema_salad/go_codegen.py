@@ -328,9 +328,8 @@ class GoCodeGen(CodeGenBase):
         self.fields = []
         self.current_class_is_abstract = abstract
         self.current_parents = [self.safe_name(shortname(parent)) for parent in extends]
-        self.class_comment = doc_to_comment(
-            classname, "Auto-generated class implementation for", doc
-        )
+        kind = "interface" if abstract else "class implementation"
+        self.class_comment = doc_to_comment(classname, f"Auto-generated {kind} for", doc)
 
     def declare_id_field(
         self,
