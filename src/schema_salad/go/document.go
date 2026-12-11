@@ -41,6 +41,7 @@ func documentContext(root *yaml.Node, ctx *loadContext) (*yaml.Node, *loadContex
 	}
 	body := *root
 	body.Content = nil
+	var graph *yaml.Node
 	for i := 0; i+1 < len(root.Content); i += 2 {
 		key, value := root.Content[i], root.Content[i+1]
 		var err error
@@ -50,12 +51,17 @@ func documentContext(root *yaml.Node, ctx *loadContext) (*yaml.Node, *loadContex
 		case "$namespaces":
 			err = value.Decode(&ctx.namespaces)
 		case "$schemas":
+		case "$graph":
+			graph = value
 		default:
 			body.Content = append(body.Content, key, value)
 		}
 		if err != nil {
 			return nil, nil, newError(value, ctx, "invalid "+key.Value, err)
 		}
+	}
+	if graph != nil {
+		return graph, ctx, nil
 	}
 	return &body, ctx, nil
 }

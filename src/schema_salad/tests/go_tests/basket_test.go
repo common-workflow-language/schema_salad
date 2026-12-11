@@ -32,3 +32,14 @@ func TestUnknownProduct(t *testing.T) {
 		t.Fatal("expected an abstract product to be rejected")
 	}
 }
+
+func TestGraphDocument(t *testing.T) {
+	document := "$graph:\n  - basket: []\n  - basket: []\n"
+	loaded, err := LoadDocumentBytes([]byte(document), "graph.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if baskets := loaded.([]*Basket); len(baskets) != 2 {
+		t.Fatalf("unexpected graph %v", baskets)
+	}
+}
