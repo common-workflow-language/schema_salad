@@ -17,7 +17,7 @@ def test_record_gen(tmp_path: Path) -> None:
     """End to end test of Go generator using a one record schema."""
     go_codegen("tests/go_tests/record.yml", tmp_path)
     types = (tmp_path / "types.go").read_text()
-    assert "// A record of primitive fields.\n" in types
+    assert "//\tA record of primitive fields.\n" in types
     assert "\t// The name of the record.\n" in types
     check_go(tmp_path, "tests/go_tests/record_test.go")
 

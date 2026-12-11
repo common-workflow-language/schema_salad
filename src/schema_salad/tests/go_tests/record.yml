@@ -1,7 +1,11 @@
 - name: Record
   type: record
   documentRoot: true
-  doc: A record of primitive fields.
+  doc: |
+    A record of primitive fields.
+
+    * **count**: how many
+        there are.
   fields:
     name:
       type: string
