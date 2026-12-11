@@ -98,16 +98,6 @@ func expandTerm(position *yaml.Node, name string, ctx *parseContext, rules dslRu
 	return stringNode(position, term), nil
 }
 
-func sequenceNode(position *yaml.Node, content ...*yaml.Node) *yaml.Node {
-	return &yaml.Node{
-		Kind:    yaml.SequenceNode,
-		Tag:     "!!seq",
-		Content: content,
-		Line:    position.Line,
-		Column:  position.Column,
-	}
-}
-
 func appendUnique(nodes []*yaml.Node, added *yaml.Node) []*yaml.Node {
 	for _, node := range nodes {
 		if sameValue(node, added) {

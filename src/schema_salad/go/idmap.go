@@ -46,13 +46,3 @@ func withoutKey(content []*yaml.Node, name string) []*yaml.Node {
 	}
 	return kept
 }
-
-func stringNode(position *yaml.Node, value string) *yaml.Node {
-	return &yaml.Node{
-		Kind:   yaml.ScalarNode,
-		Tag:    "!!str",
-		Value:  value,
-		Line:   position.Line,
-		Column: position.Column,
-	}
-}
