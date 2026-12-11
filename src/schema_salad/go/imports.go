@@ -34,7 +34,7 @@ func resolveDirective(node *yaml.Node, ctx *parseContext) (*yaml.Node, *parseCon
 }
 
 func includeText(target *yaml.Node, uri string, ctx *parseContext) (*yaml.Node, *parseContext, error) {
-	data, err := fetch(uri)
+	data, err := ctx.fetcher.FetchText(uri)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -42,9 +42,9 @@ func includeText(target *yaml.Node, uri string, ctx *parseContext) (*yaml.Node, 
 }
 
 func importDocument(_ *yaml.Node, uri string, ctx *parseContext) (*yaml.Node, *parseContext, error) {
-	data, err := fetch(uri)
+	data, err := ctx.fetcher.FetchText(uri)
 	if err != nil {
 		return nil, nil, err
 	}
-	return parseDocument(data, uri, uri, ctx.namespaces)
+	return parseDocument(data, uri, uri, ctx.namespaces, ctx.fetcher)
 }

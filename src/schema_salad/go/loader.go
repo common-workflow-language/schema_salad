@@ -13,6 +13,7 @@ type parseContext struct {
 	docRoot string
 
 	namespaces map[string]string
+	fetcher    Fetcher
 }
 
 func (c *parseContext) nested() *parseContext {

@@ -17,11 +17,15 @@ func LoadDocument(path string) (any, error) {
 }
 
 func LoadDocumentBytes(data []byte, file string) (any, error) {
+	return LoadDocumentWithFetcher(data, file, defaultFetcher)
+}
+
+func LoadDocumentWithFetcher(data []byte, file string, fetcher Fetcher) (any, error) {
 	uri, err := documentURI(file)
 	if err != nil {
 		return nil, err
 	}
-	root, ctx, err := parseDocument(data, file, uri, nil)
+	root, ctx, err := parseDocument(data, file, uri, nil, fetcher)
 	if err != nil {
 		return nil, err
 	}
@@ -59,7 +63,7 @@ func documentContext(root *yaml.Node, ctx *parseContext) (*yaml.Node, *parseCont
 	return &body, ctx, nil
 }
 
-func parseDocument(data []byte, file string, uri string, namespaces map[string]string) (*yaml.Node, *parseContext, error) {
+func parseDocument(data []byte, file string, uri string, namespaces map[string]string, fetcher Fetcher) (*yaml.Node, *parseContext, error) {
 	var document yaml.Node
 	if err := yaml.Unmarshal(data, &document); err != nil {
 		return nil, nil, err
@@ -73,7 +77,7 @@ func parseDocument(data []byte, file string, uri string, namespaces map[string]s
 	}
 	base := *location
 	base.Fragment, base.RawFragment = "", ""
-	ctx := &parseContext{file: file, fileURI: location, baseURI: base.String(), namespaces: namespaces}
+	ctx := &parseContext{file: file, fileURI: location, baseURI: base.String(), namespaces: namespaces, fetcher: fetcher}
 	root, ctx, err := documentContext(document.Content[0], ctx)
 	if err != nil {
 		return nil, nil, err

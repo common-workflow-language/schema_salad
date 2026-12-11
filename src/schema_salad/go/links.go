@@ -42,7 +42,7 @@ func expandLink(node *yaml.Node, ctx *parseContext, rules linkRules) (*yaml.Node
 	if err != nil {
 		return nil, newError(node, ctx, err.Error())
 	}
-	if !rules.noLinkCheck && !linkExists(link) {
+	if !rules.noLinkCheck && !ctx.fetcher.CheckExists(link) {
 		return nil, newError(node, ctx, "contains undefined reference to `"+link+"`")
 	}
 	expanded := *node

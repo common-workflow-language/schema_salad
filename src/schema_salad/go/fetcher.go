@@ -11,11 +11,23 @@ import (
 	"time"
 )
 
-var reachableLinks sync.Map
+type Fetcher interface {
+	FetchText(uri string) ([]byte, error)
+	CheckExists(uri string) bool
+}
 
-var httpClient = &http.Client{Timeout: 30 * time.Second}
+type DefaultFetcher struct {
+	Client    *http.Client
+	reachable sync.Map
+}
 
-func fetch(uri string) ([]byte, error) {
+func NewDefaultFetcher() *DefaultFetcher {
+	return &DefaultFetcher{Client: &http.Client{Timeout: 30 * time.Second}}
+}
+
+var defaultFetcher = NewDefaultFetcher()
+
+func (f *DefaultFetcher) FetchText(uri string) ([]byte, error) {
 	parsed, err := url.Parse(uri)
 	if err != nil {
 		return nil, err
@@ -23,7 +35,7 @@ func fetch(uri string) ([]byte, error) {
 	if parsed.Scheme == "file" {
 		return os.ReadFile(filepath.FromSlash(parsed.Path))
 	}
-	response, err := httpClient.Get(uri)
+	response, err := f.Client.Get(uri)
 	if err != nil {
 		return nil, err
 	}
@@ -34,8 +46,8 @@ func fetch(uri string) ([]byte, error) {
 	return io.ReadAll(response.Body)
 }
 
-func linkExists(link string) bool {
-	parsed, err := url.Parse(link)
+func (f *DefaultFetcher) CheckExists(uri string) bool {
+	parsed, err := url.Parse(uri)
 	if err != nil {
 		return true
 	}
@@ -44,16 +56,16 @@ func linkExists(link string) bool {
 		_, err := os.Stat(filepath.FromSlash(parsed.Path))
 		return err == nil
 	case "http", "https":
-		return reachable(link)
+		return f.isReachable(uri)
 	}
 	return true
 }
 
-func reachable(link string) bool {
-	if _, found := reachableLinks.Load(link); found {
+func (f *DefaultFetcher) isReachable(uri string) bool {
+	if _, found := f.reachable.Load(uri); found {
 		return true
 	}
-	response, err := httpClient.Head(link)
+	response, err := f.Client.Head(uri)
 	if err != nil {
 		return false
 	}
@@ -61,6 +73,6 @@ func reachable(link string) bool {
 	if response.StatusCode >= http.StatusBadRequest {
 		return false
 	}
-	reachableLinks.Store(link, true)
+	f.reachable.Store(uri, true)
 	return true
 }

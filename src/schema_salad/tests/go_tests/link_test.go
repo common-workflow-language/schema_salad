@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -49,7 +50,7 @@ func TestLinkCheckedOnce(t *testing.T) {
 }
 
 func TestDefaultTimeout(t *testing.T) {
-	if httpClient.Timeout <= 0 {
+	if NewDefaultFetcher().Client.Timeout <= 0 {
 		t.Fatal("expected HTTP requests to time out")
 	}
 }
@@ -61,11 +62,29 @@ func TestStalledServer(t *testing.T) {
 	}))
 	defer server.Close()
 	defer close(release)
-	previous := httpClient.Timeout
-	httpClient.Timeout = 100 * time.Millisecond
-	defer func() { httpClient.Timeout = previous }()
-	_, err := LoadDocumentBytes([]byte("target: "+server.URL+"/stalled\n"), "link.yml")
+	fetcher := NewDefaultFetcher()
+	fetcher.Client.Timeout = 100 * time.Millisecond
+	_, err := LoadDocumentWithFetcher([]byte("target: "+server.URL+"/stalled\n"), "link.yml", fetcher)
 	if err == nil || !strings.Contains(err.Error(), "contains undefined reference") {
 		t.Fatalf("unexpected error %v", err)
+	}
+}
+
+type memoryFetcher map[string]string
+
+func (m memoryFetcher) FetchText(uri string) ([]byte, error) {
+	return []byte(m[path.Base(uri)]), nil
+}
+
+func (m memoryFetcher) CheckExists(uri string) bool {
+	_, found := m[path.Base(uri)]
+	return found
+}
+
+func TestSuppliedFetcher(t *testing.T) {
+	fetcher := memoryFetcher{"name.txt": "https://example.invalid/known", "known": ""}
+	_, err := LoadDocumentWithFetcher([]byte("target: {$include: name.txt}\n"), "link.yml", fetcher)
+	if err != nil {
+		t.Fatal(err)
 	}
 }
