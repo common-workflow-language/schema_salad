@@ -1,13 +1,6 @@
 package salad
 
 import (
-	"errors"
-	"io"
-	"net/http"
-	"net/url"
-	"os"
-	"path/filepath"
-
 	"go.yaml.in/yaml/v3"
 )
 
@@ -54,23 +47,4 @@ func importDocument(_ *yaml.Node, uri string, ctx *parseContext) (*yaml.Node, *p
 		return nil, nil, err
 	}
 	return parseDocument(data, uri, uri, ctx.namespaces)
-}
-
-func fetch(uri string) ([]byte, error) {
-	parsed, err := url.Parse(uri)
-	if err != nil {
-		return nil, err
-	}
-	if parsed.Scheme == "file" {
-		return os.ReadFile(filepath.FromSlash(parsed.Path))
-	}
-	response, err := httpClient.Get(uri)
-	if err != nil {
-		return nil, err
-	}
-	defer response.Body.Close()
-	if response.StatusCode >= http.StatusBadRequest {
-		return nil, errors.New(response.Status)
-	}
-	return io.ReadAll(response.Body)
 }
