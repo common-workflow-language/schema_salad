@@ -58,6 +58,15 @@ func parseEnum[T ~string](node *yaml.Node, ctx *parseContext, symbols ...T) (T, 
 	return "", newError(resolveAlias(node), ctx, expected)
 }
 
+func parseAny(node *yaml.Node, ctx *parseContext) (any, error) {
+	node = resolveAlias(node)
+	var value any
+	if err := node.Decode(&value); err != nil || value == nil {
+		return nil, newError(node, ctx, "Expected non-null")
+	}
+	return value, nil
+}
+
 func parseNull(node *yaml.Node, ctx *parseContext) (any, error) {
 	node = resolveAlias(node)
 	if node.Kind == yaml.ScalarNode && node.ShortTag() == "!!null" {

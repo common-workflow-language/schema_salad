@@ -10,6 +10,7 @@
     ratio: float
     active: boolean
     label: string?
+    extra: Any?
     size: int?
     tags: string[]?
     scores: float[]

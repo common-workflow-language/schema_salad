@@ -25,7 +25,7 @@ func TestInvalidRecord(t *testing.T) {
 		"name: a\ncount: 2\nratio: 1.5\nactive: true\nscores: [x]\n":  "array item is invalid because",
 		"name: 5\ncount: 2\nratio: 1.5\nactive: true\nscores: []\n":   "Expected a str but got int",
 		"- 1\n": "Value is a int, but valid type for this field is an object.",
-		"name: a\ncount: 2\nratio: 1.5\nactive: true\nscores: []\nextra: 1\n": "invalid field `extra`, expected one of: `name`",
+		"name: a\ncount: 2\nratio: 1.5\nactive: true\nscores: []\nbogus: 1\n": "invalid field `bogus`, expected one of: `name`",
 	}
 	for document, message := range cases {
 		_, err := LoadDocumentBytes([]byte(document), "bad.yml")
@@ -48,11 +48,14 @@ func TestOptionalAndArrayFields(t *testing.T) {
 	if !slices.Equal(record.Scores, []float64{1, 2.5, 3}) {
 		t.Fatalf("unexpected scores %v", record.Scores)
 	}
-	loaded, err = LoadDocumentBytes([]byte(base+"label: b\nsize: 4\ntags: [x, y]\n"), "present.yml")
+	loaded, err = LoadDocumentBytes([]byte(base+"label: b\nsize: 4\ntags: [x, y]\nextra: {k: 1}\n"), "present.yml")
 	if err != nil {
 		t.Fatal(err)
 	}
 	record = loaded.(*Record)
+	if _, ok := record.Extra.(map[string]any); !ok {
+		t.Fatalf("unexpected extra %#v", record.Extra)
+	}
 	if *record.Label != "b" || *record.Size != 4 || !slices.Equal(record.Tags, []string{"x", "y"}) {
 		t.Fatalf("unexpected record %+v", record)
 	}

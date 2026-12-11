@@ -57,6 +57,7 @@ _long_type_def: Final = primitive("parseLong", "int64")
 _float_type_def: Final = primitive("parseFloat", "float64")
 _bool_type_def: Final = primitive("parseBool", "bool")
 _null_type_def: Final = primitive("parseNull", "any")
+_any_type_def: Final = primitive("parseAny", "any")
 
 _XSD: Final = "http://www.w3.org/2001/XMLSchema#"
 
@@ -71,7 +72,12 @@ prims: Final = {
         ("boolean", _bool_type_def),
     )
     for spelling in (name, _XSD + name)
-} | {"null": _null_type_def, "https://w3id.org/cwl/salad#null": _null_type_def}
+} | {
+    "null": _null_type_def,
+    "https://w3id.org/cwl/salad#null": _null_type_def,
+    "Any": _any_type_def,
+    "https://w3id.org/cwl/salad#Any": _any_type_def,
+}
 
 
 def stem(loader: TypeDef) -> str:
