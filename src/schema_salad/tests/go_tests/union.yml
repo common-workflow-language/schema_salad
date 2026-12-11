@@ -1,0 +1,19 @@
+$base: "https://example.com/union#"
+$namespaces:
+  sld: "https://w3id.org/cwl/salad#"
+$graph:
+  - name: Value
+    type: union
+    names:
+      - int
+      - string
+      - type: array
+        items: ["sld:null", Value]
+      - type: map
+        values: ["sld:null", Value]
+  - name: Holder
+    type: record
+    documentRoot: true
+    fields:
+      - name: value
+        type: Value

@@ -124,3 +124,9 @@ def test_map_gen(tmp_path: Path) -> None:
     """End to end test of Go generator using a schema with map types."""
     go_codegen("tests/go_tests/map.yml", tmp_path)
     check_go(tmp_path, "tests/go_tests/map_test.go")
+
+
+def test_union_gen(tmp_path: Path) -> None:
+    """End to end test of Go generator using a schema with a recursive named union."""
+    go_codegen("tests/go_tests/union.yml", tmp_path)
+    check_go(tmp_path, "tests/go_tests/union_test.go")

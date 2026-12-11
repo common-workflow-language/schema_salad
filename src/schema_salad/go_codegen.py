@@ -324,6 +324,12 @@ class GoCodeGen(CodeGenBase):
                 if "name" not in rest:
                     return loader
                 return self.alias_loader(str(rest["name"]), loader)
+            case {
+                "type": "union" | "https://w3id.org/cwl/salad#union",
+                "name": str() as name,
+                "names": list() as names,
+            }:
+                return self.named_union_loader(name, names)
             case {"type": "record" | "https://w3id.org/cwl/salad#record", "name": name}:
                 classname = self.safe_name(shortname(name))
                 return self.declare_type(primitive(f"load{classname}", f"*{classname}"))
@@ -381,6 +387,15 @@ class GoCodeGen(CodeGenBase):
         if len(alternates) > 1:
             inner = self.declare_type(union_of(list(alternates.values())))
         return self.declare_type(optional_of(inner)) if nullable else inner
+
+    def named_union_loader(self, name: str, names: list[Any]) -> TypeDef:
+        """Construct the TypeDef for a named union, which may refer to itself."""
+        loader = f"load{self.safe_name(shortname(name))}"
+        self.collected_types[loader] = TypeDef(loader, "", instance_type="any")
+        alternates = {t.name: t for t in map(self.type_loader, names)}
+        init = union_of(list(alternates.values())).init
+        self.collected_types[loader] = TypeDef(loader, init, instance_type="any")
+        return self.collected_types[loader]
 
     def begin_class(
         self,  # pylint: disable=too-many-arguments
