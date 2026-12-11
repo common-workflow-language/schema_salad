@@ -36,11 +36,20 @@ func newRecordReader(node *yaml.Node, ctx *loadContext) (*recordReader, error) {
 
 func requiredField[T any](r *recordReader, name string, load loader[T]) T {
 	var value T
-	r.known = append(r.known, name)
-	node, found := r.values[name]
-	if !found || resolveAlias(node).ShortTag() == "!!null" {
+	if node, found := r.values[name]; !found || isNull(node) {
+		r.known = append(r.known, name)
 		message := "missing required field `" + name + "`"
 		r.failures = append(r.failures, newError(r.node, r.ctx, message))
+		return value
+	}
+	return optionalField(r, name, load)
+}
+
+func optionalField[T any](r *recordReader, name string, load loader[T]) T {
+	var value T
+	r.known = append(r.known, name)
+	node, found := r.values[name]
+	if !found {
 		return value
 	}
 	value, err := load(node, r.ctx)

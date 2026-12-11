@@ -90,6 +90,18 @@ def array_of(item: TypeDef) -> TypeDef:
     )
 
 
+def optional_of(item: TypeDef) -> TypeDef:
+    """Construct the TypeDef for the given optional loader."""
+    go_type = str(item.instance_type)
+    nilable = go_type == "any" or go_type.startswith(("*", "[]"))
+    helper = "loadNullable" if nilable else "loadOptional"
+    return TypeDef(
+        f"loadOptional{stem(item)}",
+        f"return {helper}(node, ctx, {item.name})",
+        instance_type=go_type if nilable else f"*{go_type}",
+    )
+
+
 def union_of(alternates: list[TypeDef]) -> TypeDef:
     """Construct the TypeDef for the given union loader."""
     erased = ", ".join(f"erase({alternate.name})" for alternate in alternates)
@@ -107,6 +119,7 @@ class GoField(NamedTuple):
     key: str
     loader: TypeDef
     comment: str
+    optional: bool
 
 
 def doc_to_comment(uri: str, summary: str, doc: str | list[str] | None, indent: str = "") -> str:
@@ -134,7 +147,8 @@ def struct(name: str, comment: str, fields: list[GoField]) -> str:
 def record_loader(name: str, fields: list[GoField]) -> str:
     """Return the loader function for a given record."""
     loads = "".join(
-        f'\tvalue.{field.name} = requiredField(reader, "{field.key}", {field.loader.name})\n'
+        f"\tvalue.{field.name} = {'optional' if field.optional else 'required'}Field"
+        f'(reader, "{field.key}", {field.loader.name})\n'
         for field in fields
     )
     return (
@@ -198,10 +212,7 @@ class GoCodeGen(CodeGenBase):
         """Parse the given type declaration and declare its components."""
         match type_declaration:
             case MutableSequence():
-                alternates = {t.name: t for t in map(self.type_loader, type_declaration)}
-                if len(alternates) == 1:
-                    return next(iter(alternates.values()))
-                return self.declare_type(union_of(list(alternates.values())))
+                return self.union_loader(type_declaration)
             case {"type": "array" | "https://w3id.org/cwl/salad#array", "items": items}:
                 return self.declare_type(array_of(self.type_loader(items)))
             case {"type": "record" | "https://w3id.org/cwl/salad#record", "name": name}:
@@ -213,6 +224,17 @@ class GoCodeGen(CodeGenBase):
                 return self.collected_types[f"load{exported_name(shortname(decl))}"]
             case _:
                 raise SchemaException(f"Unsupported type {type_declaration!r}")
+
+    def union_loader(self, type_declaration: MutableSequence[Any]) -> TypeDef:
+        """Construct the TypeDef for the given union of types."""
+        alternates = {t.name: t for t in map(self.type_loader, type_declaration)}
+        nullable = alternates.pop(_null_type_def.name, None) is not None
+        if not alternates:
+            return _null_type_def
+        inner = next(iter(alternates.values()))
+        if len(alternates) > 1:
+            inner = self.declare_type(union_of(list(alternates.values())))
+        return self.declare_type(optional_of(inner)) if nullable else inner
 
     def begin_class(
         self,  # pylint: disable=too-many-arguments
@@ -251,7 +273,8 @@ class GoCodeGen(CodeGenBase):
         """Output the code to load the given field."""
         key = shortname(name)
         comment = doc_to_comment(name, "Property", doc, "\t")
-        self.fields.append(GoField(exported_name(key), key, fieldtype, comment))
+        nullable = optional or fieldtype.name.startswith("loadOptional")
+        self.fields.append(GoField(exported_name(key), key, fieldtype, comment, nullable))
 
     def end_class(self, classname: str, field_names: list[str]) -> None:
         """Signal that we are done with this class."""

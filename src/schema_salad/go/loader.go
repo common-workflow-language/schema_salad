@@ -23,6 +23,12 @@ func loadArray[T any](node *yaml.Node, ctx *loadContext, item loader[T]) ([]T, e
 	values := make([]T, 0, len(node.Content))
 	var failures []error
 	for _, child := range node.Content {
+		if resolveAlias(child).Kind == yaml.SequenceNode {
+			if nested, err := loadArray(child, ctx, item); err == nil {
+				values = append(values, nested...)
+				continue
+			}
+		}
 		value, err := item(child, ctx)
 		if err != nil {
 			failures = append(failures, err)
@@ -34,6 +40,29 @@ func loadArray[T any](node *yaml.Node, ctx *loadContext, item loader[T]) ([]T, e
 		return nil, newError(node, ctx, "array has invalid items", failures...)
 	}
 	return values, nil
+}
+
+func isNull(node *yaml.Node) bool {
+	return resolveAlias(node).ShortTag() == "!!null"
+}
+
+func loadNullable[T any](node *yaml.Node, ctx *loadContext, inner loader[T]) (T, error) {
+	if isNull(node) {
+		var zero T
+		return zero, nil
+	}
+	return inner(node, ctx)
+}
+
+func loadOptional[T any](node *yaml.Node, ctx *loadContext, inner loader[T]) (*T, error) {
+	if isNull(node) {
+		return nil, nil
+	}
+	value, err := inner(node, ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &value, nil
 }
 
 func erase[T any](load loader[T]) loader[any] {

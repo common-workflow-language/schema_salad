@@ -1,12 +1,13 @@
 package salad
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
 
 func TestLoadRecord(t *testing.T) {
-	loaded, err := LoadDocumentBytes([]byte("name: a\ncount: 2\nratio: 1.5\nactive: true\n"), "ok.yml")
+	loaded, err := LoadDocumentBytes([]byte("name: a\ncount: 2\nratio: 1.5\nactive: true\nscores: []\n"), "ok.yml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -18,14 +19,37 @@ func TestLoadRecord(t *testing.T) {
 
 func TestInvalidRecord(t *testing.T) {
 	cases := map[string]string{
-		"name: a\ncount: two\nratio: 1.5\nactive: true\n":        "bad.yml:2:8: the `count` field is not valid because:",
-		"name: a\nratio: 1.5\nactive: true\n":                    "missing required field `count`",
-		"name: a\ncount: 2\nratio: 1.5\nactive: true\nsize: 1\n": "invalid field `size`, expected one of: `name`",
+		"name: a\ncount: two\nratio: 1.5\nactive: true\nscores: []\n":         "bad.yml:2:8: the `count` field is not valid because:",
+		"name: a\nratio: 1.5\nactive: true\nscores: []\n":                     "missing required field `count`",
+		"name: a\ncount: 2\nratio: 1.5\nactive: true\nscores: []\nextra: 1\n": "invalid field `extra`, expected one of: `name`",
 	}
 	for document, message := range cases {
 		_, err := LoadDocumentBytes([]byte(document), "bad.yml")
 		if err == nil || !strings.Contains(err.Error(), message) {
 			t.Errorf("expected %q, got %v", message, err)
 		}
+	}
+}
+
+func TestOptionalAndArrayFields(t *testing.T) {
+	base := "name: a\ncount: 2\nratio: 1.5\nactive: true\nscores: [1, [2.5, 3]]\n"
+	loaded, err := LoadDocumentBytes([]byte(base), "missing.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	record := loaded.(*Record)
+	if record.Label != nil || record.Size != nil || record.Tags != nil {
+		t.Fatalf("expected no optional values, got %+v", record)
+	}
+	if !slices.Equal(record.Scores, []float64{1, 2.5, 3}) {
+		t.Fatalf("unexpected scores %v", record.Scores)
+	}
+	loaded, err = LoadDocumentBytes([]byte(base+"label: b\nsize: 4\ntags: [x, y]\n"), "present.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	record = loaded.(*Record)
+	if *record.Label != "b" || *record.Size != 4 || !slices.Equal(record.Tags, []string{"x", "y"}) {
+		t.Fatalf("unexpected record %+v", record)
 	}
 }

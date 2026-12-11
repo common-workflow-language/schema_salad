@@ -9,3 +9,7 @@
     count: int
     ratio: float
     active: boolean
+    label: string?
+    size: int?
+    tags: string[]?
+    scores: float[]
