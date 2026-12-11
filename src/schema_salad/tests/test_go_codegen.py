@@ -74,6 +74,12 @@ def test_secondary_files_dsl_gen(tmp_path: Path) -> None:
     check_go(tmp_path, "tests/go_tests/secondary_files_test.go")
 
 
+def test_helper_names_gen(tmp_path: Path) -> None:
+    """End to end test of Go generator using records named after runtime helpers."""
+    go_codegen("tests/go_tests/names.yml", tmp_path)
+    check_go(tmp_path, "tests/go_tests/names_test.go")
+
+
 def check_go(target: Path, go_test: str) -> None:
     """Check the formatting of the generated package and run the given Go test."""
     shutil.copy(get_data(go_test), target)

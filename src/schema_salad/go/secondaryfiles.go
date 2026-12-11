@@ -7,7 +7,7 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-func loadSecondaryFiles[T any](node *yaml.Node, ctx *loadContext, inner loader[T]) (T, error) {
+func parseSecondaryFiles[T any](node *yaml.Node, ctx *parseContext, inner loader[T]) (T, error) {
 	expanded, err := expandSecondaryFiles(resolveAlias(node))
 	if err == nil {
 		value, loadError := inner(expanded, ctx)

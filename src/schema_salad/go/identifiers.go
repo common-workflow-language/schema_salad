@@ -20,7 +20,7 @@ type expansion struct {
 	refScope  int
 }
 
-func (c *loadContext) expand(link string, rules expansion) (string, error) {
+func (c *parseContext) expand(link string, rules expansion) (string, error) {
 	if link == "@id" || link == "@type" {
 		return link, nil
 	}
@@ -39,7 +39,7 @@ func (c *loadContext) expand(link string, rules expansion) (string, error) {
 	return c.term(expanded)
 }
 
-func (c *loadContext) term(link string) (string, error) {
+func (c *parseContext) term(link string) (string, error) {
 	if parsed, err := url.Parse(link); err != nil || parsed.Scheme == "" {
 		return "", errors.New("Term '" + link + "' not in vocabulary")
 	}
@@ -53,7 +53,7 @@ func (c *loadContext) term(link string) (string, error) {
 	return link, nil
 }
 
-func (c *loadContext) lookup(name string) (string, bool) {
+func (c *parseContext) lookup(name string) (string, bool) {
 	if uri, found := c.namespaces[name]; found {
 		return uri, true
 	}

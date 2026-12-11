@@ -12,7 +12,7 @@ type dslRules struct {
 	nestedArrays bool
 }
 
-func loadTypeDSL[T any](node *yaml.Node, ctx *loadContext, rules dslRules, inner loader[T]) (T, error) {
+func parseTypeDSL[T any](node *yaml.Node, ctx *parseContext, rules dslRules, inner loader[T]) (T, error) {
 	var zero T
 	node = resolveAlias(node)
 	expanded := node
@@ -29,7 +29,7 @@ func loadTypeDSL[T any](node *yaml.Node, ctx *loadContext, rules dslRules, inner
 	return inner(expanded, ctx)
 }
 
-func expandTypes(node *yaml.Node, ctx *loadContext, rules dslRules) (*yaml.Node, error) {
+func expandTypes(node *yaml.Node, ctx *parseContext, rules dslRules) (*yaml.Node, error) {
 	sequence := *node
 	sequence.Content = nil
 	for _, child := range node.Content {
@@ -53,7 +53,7 @@ func expandTypes(node *yaml.Node, ctx *loadContext, rules dslRules) (*yaml.Node,
 	return &sequence, nil
 }
 
-func expandType(position *yaml.Node, spelling string, ctx *loadContext, rules dslRules) (*yaml.Node, error) {
+func expandType(position *yaml.Node, spelling string, ctx *parseContext, rules dslRules) (*yaml.Node, error) {
 	name, optional := strings.CutSuffix(spelling, "?")
 	expanded, err := expandArray(position, name, ctx, rules)
 	if err != nil || !optional {
@@ -63,7 +63,7 @@ func expandType(position *yaml.Node, spelling string, ctx *loadContext, rules ds
 	return sequenceNode(position, null, expanded), nil
 }
 
-func expandArray(position *yaml.Node, name string, ctx *loadContext, rules dslRules) (*yaml.Node, error) {
+func expandArray(position *yaml.Node, name string, ctx *parseContext, rules dslRules) (*yaml.Node, error) {
 	rest, isArray := strings.CutSuffix(name, "[]")
 	if !isArray {
 		return expandTerm(position, name, ctx, rules)
@@ -90,7 +90,7 @@ func expandArray(position *yaml.Node, name string, ctx *loadContext, rules dslRu
 	return &array, nil
 }
 
-func expandTerm(position *yaml.Node, name string, ctx *loadContext, rules dslRules) (*yaml.Node, error) {
+func expandTerm(position *yaml.Node, name string, ctx *parseContext, rules dslRules) (*yaml.Node, error) {
 	term, err := ctx.expand(name, expansion{vocabTerm: true, refScope: rules.refScope})
 	if err != nil {
 		return nil, err

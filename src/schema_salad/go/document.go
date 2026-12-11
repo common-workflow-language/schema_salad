@@ -27,7 +27,7 @@ func LoadDocumentBytes(data []byte, file string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	root, ctx, err := documentContext(document.Content[0], &loadContext{file: file, baseURI: uri})
+	root, ctx, err := documentContext(document.Content[0], &parseContext{file: file, baseURI: uri})
 	if err != nil {
 		return nil, err
 	}
@@ -35,7 +35,7 @@ func LoadDocumentBytes(data []byte, file string) (any, error) {
 	return rootLoader(root, ctx)
 }
 
-func documentContext(root *yaml.Node, ctx *loadContext) (*yaml.Node, *loadContext, error) {
+func documentContext(root *yaml.Node, ctx *parseContext) (*yaml.Node, *parseContext, error) {
 	if root.Kind != yaml.MappingNode {
 		return root, ctx, nil
 	}

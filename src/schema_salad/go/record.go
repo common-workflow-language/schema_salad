@@ -9,7 +9,7 @@ import (
 
 type recordReader struct {
 	node     *yaml.Node
-	ctx      *loadContext
+	ctx      *parseContext
 	docRoot  string
 	values   map[string]*yaml.Node
 	keys     []*yaml.Node
@@ -17,7 +17,7 @@ type recordReader struct {
 	failures []error
 }
 
-func newRecordReader(node *yaml.Node, ctx *loadContext) (*recordReader, error) {
+func newRecordReader(node *yaml.Node, ctx *parseContext) (*recordReader, error) {
 	node = resolveAlias(node)
 	if node.Kind != yaml.MappingNode {
 		return nil, wrongType(node, ctx, "an object")
@@ -70,7 +70,7 @@ func optionalID(r *recordReader, name string) string {
 		}
 		return blankNode()
 	}
-	raw, err := loadString(node, r.ctx)
+	raw, err := parseString(node, r.ctx)
 	if err == nil {
 		raw, err = r.ctx.expand(raw, expansion{scopedID: true, refScope: noRefScope})
 	}
