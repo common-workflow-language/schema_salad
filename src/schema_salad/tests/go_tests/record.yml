@@ -1,8 +1,11 @@
 - name: Record
   type: record
   documentRoot: true
+  doc: A record of primitive fields.
   fields:
-    name: string
+    name:
+      type: string
+      doc: The name of the record.
     count: int
     ratio: float
     active: boolean
