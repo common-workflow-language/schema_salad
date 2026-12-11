@@ -95,6 +95,19 @@ func parseMap[T any](node *yaml.Node, ctx *parseContext, item loader[T]) (map[st
 	return values, nil
 }
 
+func subscoped[T any](name string, load loader[T]) loader[T] {
+	return func(node *yaml.Node, ctx *parseContext) (T, error) {
+		uri, err := ctx.expand(name, expansion{scopedID: true, refScope: noRefScope})
+		if err != nil {
+			var zero T
+			return zero, newError(node, ctx, err.Error())
+		}
+		child := *ctx
+		child.baseURI = uri
+		return load(node, &child)
+	}
+}
+
 func isNull(node *yaml.Node) bool {
 	return resolveAlias(node).ShortTag() == "!!null"
 }

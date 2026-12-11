@@ -439,7 +439,8 @@ class GoCodeGen(CodeGenBase):
         helper = "optionalField" if nullable else "requiredField"
         if shortname(name) == "class" and not nullable:
             helper = "classField"
-        self.add_field(name, str(fieldtype.instance_type), fieldtype.name, doc, helper)
+        loader = f'subscoped("{subscope}", {fieldtype.name})' if subscope else fieldtype.name
+        self.add_field(name, str(fieldtype.instance_type), loader, doc, helper)
 
     def add_field(self, name: str, go_type: str, loader: str, doc: str | None, helper: str) -> None:
         """Add a field to the current class."""

@@ -13,3 +13,8 @@
       type: string?
       jsonldPredicate: "@id"
     steps: Step[]
+    nested:
+      type: Step?
+      jsonldPredicate:
+        _id: "http://example.com/nested"
+        subscope: run
