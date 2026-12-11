@@ -108,3 +108,13 @@ def run_go(target: Path, *args: str) -> None:
     """Run the given Go command inside the generated module."""
     result = subprocess.run(["go", *args], cwd=target, capture_output=True, text=True, check=False)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_metaschema_gen(tmp_path: Path) -> None:
+    """End to end test of Go generator using the metaschema."""
+    metaschema = Path(str(get_data("metaschema/metaschema.yml"))).parent
+    go_codegen(str(metaschema / "metaschema.yml"), tmp_path)
+    for source in metaschema.glob("*.*"):
+        if source.suffix in (".yml", ".md"):
+            shutil.copy(source, tmp_path)
+    check_go(tmp_path, "tests/go_tests/metaschema_test.go")
