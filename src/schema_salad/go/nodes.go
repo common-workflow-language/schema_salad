@@ -31,3 +31,16 @@ func mappingNode(position *yaml.Node, content ...*yaml.Node) *yaml.Node {
 		Column:  position.Column,
 	}
 }
+
+func idNode(node *yaml.Node) *yaml.Node {
+	node = resolveAlias(node)
+	if node.Kind != yaml.MappingNode {
+		return nil
+	}
+	for i := 0; i+1 < len(node.Content); i += 2 {
+		if node.Content[i].Value == "id" && !isNull(node.Content[i+1]) {
+			return node.Content[i+1]
+		}
+	}
+	return nil
+}

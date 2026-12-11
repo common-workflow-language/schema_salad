@@ -39,6 +39,7 @@ func parseArray[T any](node *yaml.Node, ctx *parseContext, item loader[T]) ([]T,
 	ctx = ctx.nested()
 	values := make([]T, 0, len(node.Content))
 	var failures []error
+	ids := map[string]bool{}
 	for _, child := range node.Content {
 		child, childContext, err := resolveDirective(child, ctx)
 		if err != nil {
@@ -57,6 +58,12 @@ func parseArray[T any](node *yaml.Node, ctx *parseContext, item loader[T]) ([]T,
 			continue
 		}
 		values = append(values, value)
+		if id := idNode(child); id != nil {
+			if ids[id.Value] {
+				failures = append(failures, newError(id, ctx, "Duplicate field '"+id.Value+"'"))
+			}
+			ids[id.Value] = true
+		}
 	}
 	if failures != nil {
 		return nil, newError(node, ctx, "invalid array", failures...)
