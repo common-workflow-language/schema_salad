@@ -1,6 +1,7 @@
 package salad
 
 import (
+	"fmt"
 	"maps"
 	"net/url"
 	"path"
@@ -54,7 +55,7 @@ func saveValue(value any, baseURI string, relativeURIs bool, top bool) any {
 		entries := map[string]any{}
 		for _, key := range reflected.MapKeys() {
 			entry := reflected.MapIndex(key).Interface()
-			entries[key.String()] = saveValue(entry, baseURI, relativeURIs, false)
+			entries[fmt.Sprint(key.Interface())] = saveValue(entry, baseURI, relativeURIs, false)
 		}
 		return entries
 	}
