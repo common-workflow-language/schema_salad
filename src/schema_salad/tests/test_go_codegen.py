@@ -41,6 +41,18 @@ def test_inherited_attributes_gen(tmp_path: Path) -> None:
     check_go(tmp_path, "tests/go_tests/inherited_test.go")
 
 
+def test_class_field_gen(tmp_path: Path) -> None:
+    """End to end test of Go generator using vocabulary terms."""
+    go_codegen("tests/class_field_test.yml", tmp_path)
+    check_go(tmp_path, "tests/go_tests/class_field_test.go")
+
+
+def test_link_gen(tmp_path: Path) -> None:
+    """End to end test of Go generator using a schema with links."""
+    go_codegen("tests/go_tests/link.yml", tmp_path)
+    check_go(tmp_path, "tests/go_tests/link_test.go")
+
+
 def check_go(target: Path, go_test: str) -> None:
     """Check the formatting of the generated package and run the given Go test."""
     shutil.copy(get_data(go_test), target)

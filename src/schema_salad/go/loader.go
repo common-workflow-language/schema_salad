@@ -6,6 +6,8 @@ type loadContext struct {
 	file    string
 	baseURI string
 	docRoot string
+
+	namespaces map[string]string
 }
 
 func (c *loadContext) nested() *loadContext {

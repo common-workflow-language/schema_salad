@@ -72,7 +72,7 @@ func optionalID(r *recordReader, name string) string {
 	}
 	raw, err := loadString(node, r.ctx)
 	if err == nil {
-		raw, err = expandID(raw, r.ctx.baseURI)
+		raw, err = r.ctx.expand(raw, expansion{scopedID: true, refScope: noRefScope})
 	}
 	if err != nil {
 		r.failures = append(r.failures, newError(node, r.ctx, "the `"+name+"` field is not valid because:", err))
@@ -91,6 +91,14 @@ func requiredID(r *recordReader, name string) string {
 	return optionalID(r, name)
 }
 
+func classField[T ~string](r *recordReader, name string, class string, load loader[T]) T {
+	value := requiredField(r, name, load)
+	if value != "" && string(value) != class && string(value) != vocabulary[class] {
+		r.failures = append(r.failures, newError(r.node, r.ctx, "tried `"+class+"` but"))
+	}
+	return value
+}
+
 func (r *recordReader) finish(typeName string) (map[string]any, error) {
 	extensions := map[string]any{}
 	for _, key := range r.keys {
@@ -107,7 +115,11 @@ func (r *recordReader) finish(typeName string) (map[string]any, error) {
 		if err := r.values[key.Value].Decode(&value); err != nil {
 			r.failures = append(r.failures, newError(key, r.ctx, "the `"+key.Value+"` field is not valid because:", err))
 		}
-		extensions[key.Value] = value
+		name, err := r.ctx.expand(key.Value, expansion{refScope: noRefScope})
+		if err != nil {
+			r.failures = append(r.failures, newError(key, r.ctx, err.Error()))
+		}
+		extensions[name] = value
 	}
 	if r.failures != nil {
 		return nil, newError(r.node, r.ctx, "invalid "+typeName, r.failures...)
