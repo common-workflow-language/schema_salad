@@ -173,23 +173,25 @@ func relativeURI(uri string, baseURI string, refScope int) string {
 	if target.Scheme != base.Scheme || target.Host != base.Host {
 		return uri
 	}
-	if target.Path != base.Path {
-		relative, err := filepath.Rel(path.Dir(base.Path), target.Path)
+	_, fragment, _ := strings.Cut(uri, "#")
+	_, baseFragment, _ := strings.Cut(baseURI, "#")
+	if target.EscapedPath() != base.EscapedPath() {
+		relative, err := filepath.Rel(path.Dir(base.EscapedPath()), target.EscapedPath())
 		if err != nil {
 			return uri
 		}
-		if target.Fragment != "" {
-			relative += "#" + target.Fragment
+		if fragment != "" {
+			relative += "#" + fragment
 		}
 		return filepath.ToSlash(relative)
 	}
-	prefix := base.Fragment + "/"
+	prefix := baseFragment + "/"
 	if refScope > 0 {
-		segments := strings.Split(base.Fragment, "/")
+		segments := strings.Split(baseFragment, "/")
 		prefix = strings.Join(segments[:max(len(segments)-refScope, 0)], "/")
 		if prefix != "" {
 			prefix += "/"
 		}
 	}
-	return strings.TrimPrefix(target.Fragment, prefix)
+	return strings.TrimPrefix(fragment, prefix)
 }
