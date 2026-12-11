@@ -430,7 +430,14 @@ class GoCodeGen(CodeGenBase):
 
     def secondaryfilesdsl_loader(self, inner: TypeDef) -> TypeDef:
         """Construct the TypeDef for secondary files."""
-        return inner
+        return self.declare_type(
+            TypeDef(
+                f"loadSecondaryFiles{stem(inner)}",
+                f"return loadSecondaryFiles(node, ctx, {inner.name})",
+                instance_type=inner.instance_type,
+                loader_type=inner.loader_type,
+            )
+        )
 
     def abstract_ancestors(self, name: str) -> list[str]:
         """Return the abstract records that a given record inherits from."""
