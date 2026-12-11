@@ -1,6 +1,7 @@
 package salad
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -47,5 +48,24 @@ func TestSubscope(t *testing.T) {
 	workflow := load(t, "id: main\nsteps: []\nnested:\n  id: inner\n")
 	if expected := location + "#main/run/inner"; workflow.Nested.ID != expected {
 		t.Errorf("expected %q, got %q", expected, workflow.Nested.ID)
+	}
+}
+
+func TestSave(t *testing.T) {
+	workflow := load(t, "id: main\nsteps:\n  - id: first\n")
+	expected := map[string]any{"id": "main", "steps": []any{map[string]any{"id": "first"}}}
+	if saved := Save(workflow, location, true); !reflect.DeepEqual(saved, expected) {
+		t.Errorf("expected %v, got %v", expected, saved)
+	}
+	absolute := Save(workflow, location, false).(map[string]any)
+	if absolute["id"] != location+"#main" {
+		t.Errorf("unexpected id %v", absolute["id"])
+	}
+}
+
+func TestBlankNodeID(t *testing.T) {
+	const blank = "_:50fd8fbc-9201-447f-bfbf-07e1180f9a1e"
+	if workflow := load(t, "id: '"+blank+"'\nsteps: []\n"); workflow.ID != blank {
+		t.Errorf("expected %q, got %q", blank, workflow.ID)
 	}
 }

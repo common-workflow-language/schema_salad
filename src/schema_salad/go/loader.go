@@ -14,12 +14,17 @@ type parseContext struct {
 
 	namespaces map[string]string
 	fetcher    Fetcher
+	schemas    any
 }
 
 func (c *parseContext) nested() *parseContext {
 	child := *c
 	child.docRoot = ""
 	return &child
+}
+
+func (c *parseContext) metadata() documentMetadata {
+	return documentMetadata{namespaces: c.namespaces, schemas: c.schemas}
 }
 
 type loader[T any] func(*yaml.Node, *parseContext) (T, error)

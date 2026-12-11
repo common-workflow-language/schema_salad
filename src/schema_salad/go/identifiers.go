@@ -66,6 +66,9 @@ func (c *parseContext) lookup(name string) (string, bool) {
 }
 
 func resolve(link string, baseURI string, rules expansion) (string, error) {
+	if strings.HasPrefix(link, "_:") {
+		return link, nil
+	}
 	parsed, err := url.Parse(link)
 	if err != nil {
 		return "", err

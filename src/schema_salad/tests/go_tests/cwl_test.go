@@ -1,7 +1,10 @@
 package salad
 
 import (
+	"encoding/json"
 	"os"
+	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -30,8 +33,27 @@ func TestRealDocuments(t *testing.T) {
 			t.Fatal(err)
 		}
 		fetcher := webAssumedFetcher{NewDefaultFetcher()}
-		if _, err := LoadDocumentWithFetcher(data, path, fetcher); err != nil {
+		loaded, err := LoadDocumentWithFetcher(data, path, fetcher)
+		if err != nil {
 			t.Errorf("%s: %v", path, err)
+			continue
+		}
+		absolute, err := filepath.Abs(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		saved := Save(loaded, "file://"+absolute, true)
+		written, err := json.Marshal(saved)
+		if err != nil {
+			t.Fatal(err)
+		}
+		reloaded, err := LoadDocumentWithFetcher(written, path, fetcher)
+		if err != nil {
+			t.Errorf("%s: saved document: %v", path, err)
+			continue
+		}
+		if again := Save(reloaded, "file://"+absolute, true); !reflect.DeepEqual(saved, again) {
+			t.Errorf("%s: expected %v, got %v", path, saved, again)
 		}
 	}
 }

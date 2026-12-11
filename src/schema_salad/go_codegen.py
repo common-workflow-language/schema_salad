@@ -152,6 +152,7 @@ class GoField(NamedTuple):
     loader: str
     comment: str
     helper: str
+    saver: str
 
 
 def doc_to_comment(uri: str, summary: str, doc: str | list[str] | None, indent: str = "") -> str:
@@ -188,7 +189,9 @@ def function(loader: TypeDef) -> str:
 def struct(name: str, comment: str, fields: list[GoField]) -> str:
     """Return the struct declaration for a given record."""
     members = [f"{f.comment}\t{f.name} {f.go_type}\n" for f in fields]
-    body = "\n".join(members + ["\tExtensionFields map[string]any\n"])
+    body = "\n".join(
+        members + ["\tExtensionFields map[string]any\n", "\tmetadata documentMetadata\n"]
+    )
     return f"{comment}type {name} struct {{\n{body}}}\n"
 
 
@@ -220,11 +223,25 @@ def record_loader(name: str, class_name: str, fields: list[GoField]) -> str:
         f"func load{name}(node *yaml.Node, ctx *parseContext) (*{name}, error) {{\n"
         "\treader, err := newRecordReader(node, ctx)\n"
         "\tif err != nil {\n\t\treturn nil, err\n\t}\n"
-        f"\tvalue := &{name}{{}}\n"
+        f"\tvalue := &{name}{{metadata: ctx.metadata()}}\n"
         f"{loads}"
         f'\tvalue.ExtensionFields, err = reader.finish("{name}")\n'
         "\tif err != nil {\n\t\treturn nil, err\n\t}\n"
         "\treturn value, nil\n"
+        "}\n"
+    )
+
+
+def record_saver(name: str, fields: list[GoField], id_field: str) -> str:
+    """Return the save method for a given record."""
+    identifier = f"value.{id_field}" if id_field else '""'
+    saves = "".join(f"\tsaver.{field.saver}\n" for field in fields)
+    return (
+        f"func (value *{name}) save(baseURI string, relativeURIs bool, top bool) map[string]any {{\n"
+        "\tsaver := newRecordSaver(value.metadata, value.ExtensionFields, "
+        f"baseURI, {identifier}, relativeURIs)\n"
+        f"{saves}"
+        "\treturn saver.finish(top)\n"
         "}\n"
     )
 
@@ -292,6 +309,8 @@ class GoCodeGen(CodeGenBase):
         self.hierarchy: Final = RecordHierarchy()
         self.current_parents: list[str] = []
         self.record_loaders: Final[list[str]] = []
+        self.record_savers: Final[list[str]] = []
+        self.id_field = ""
         self.fields: list[GoField] = []
         self.class_comment = ""
         self.current_class_is_abstract = False
@@ -433,6 +452,7 @@ class GoCodeGen(CodeGenBase):
     ) -> None:
         """Produce the header for the given class."""
         self.fields = []
+        self.id_field = ""
         self.current_class_is_abstract = abstract
         self.current_parents = [self.safe_name(shortname(parent)) for parent in extends]
         kind = "interface" if abstract else "class implementation"
@@ -448,7 +468,9 @@ class GoCodeGen(CodeGenBase):
         """Output the code to handle the given ID field."""
         nullable = optional or fieldtype.loader_type == NULLABLE
         helper = "optionalID" if nullable else "requiredID"
-        self.add_field(name, "string", "", doc, helper)
+        self.id_field = self.safe_name(shortname(name))
+        saver = f'id("{shortname(name)}", value.{self.id_field})'
+        self.add_field(name, "string", "", doc, helper, saver)
 
     def declare_field(
         self,
@@ -464,13 +486,25 @@ class GoCodeGen(CodeGenBase):
         if shortname(name) == "class" and not nullable:
             helper = "classField"
         loader = f'subscoped("{subscope}", {fieldtype.name})' if subscope else fieldtype.name
-        self.add_field(name, str(fieldtype.instance_type), loader, doc, helper)
+        key = shortname(name)
+        value = f"value.{self.safe_name(key)}"
+        if key == "class":
+            saver = f'class("{key}", {value})'
+        elif fieldtype.is_uri:
+            saver = f'uri("{key}", {value}, {fieldtype.ref_scope or 0})'
+        else:
+            saver = f'field("{key}", {value})'
+        self.add_field(name, str(fieldtype.instance_type), loader, doc, helper, saver)
 
-    def add_field(self, name: str, go_type: str, loader: str, doc: str | None, helper: str) -> None:
+    def add_field(
+        self, name: str, go_type: str, loader: str, doc: str | None, helper: str, saver: str
+    ) -> None:
         """Add a field to the current class."""
         key = shortname(name)
         comment = doc_to_comment(name, "Property", doc, "\t")
-        self.fields.append(GoField(self.safe_name(key), key, go_type, loader, comment, helper))
+        self.fields.append(
+            GoField(self.safe_name(key), key, go_type, loader, comment, helper, saver)
+        )
 
     def end_class(self, classname: str, field_names: list[str]) -> None:
         """Signal that we are done with this class."""
@@ -481,6 +515,7 @@ class GoCodeGen(CodeGenBase):
             return
         self.structs.append(struct(name, self.class_comment, self.fields))
         self.record_loaders.append(record_loader(name, shortname(classname), self.fields))
+        self.record_savers.append(record_saver(name, self.fields, self.id_field))
 
     def wrap(self, name: str, helper: str, inner: TypeDef, *arguments: str) -> TypeDef:
         """Construct the TypeDef for a runtime loader around another loader."""
@@ -511,7 +546,10 @@ class GoCodeGen(CodeGenBase):
             f"linkRules{{expansion{{{str(scoped_id).lower()}, {str(vocab_term).lower()}, "
             f"{scope}}}, {str(bool(no_link_check)).lower()}}}"
         )
-        return self.wrap(f"loadURI{flags}{stem(inner)}", "parseURI", inner, rules)
+        name = f"loadURI{flags}{stem(inner)}"
+        loader = self.wrap(name, "parseURI", inner, rules)
+        self.collected_types[name] = loader._replace(is_uri=True, ref_scope=ref_scope)
+        return self.collected_types[name]
 
     def idmap_loader(
         self, field: str, inner: TypeDef, map_subject: str, map_predicate: str | None
@@ -552,5 +590,6 @@ class GoCodeGen(CodeGenBase):
         declarations = self.structs + list(self.enums.values()) + self.hierarchy.interface_methods()
         self.write_source("types.go", declarations)
         self.write_source("loaders.go", self.record_loaders + composed + [root, vocabulary])
+        self.write_source("savers.go", self.record_savers)
         if self.examples:
             self.write_examples(self.examples)
