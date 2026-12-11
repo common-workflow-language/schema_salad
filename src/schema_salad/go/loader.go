@@ -63,7 +63,7 @@ func parseArray[T any](node *yaml.Node, ctx *parseContext, item loader[T]) ([]T,
 			continue
 		}
 		values = append(values, value)
-		if id := idNode(child); id != nil {
+		if id := fieldNode(child, "id"); id != nil {
 			if ids[id.Value] {
 				failures = append(failures, newError(id, ctx, "Duplicate field '"+id.Value+"'"))
 			}
@@ -155,5 +155,21 @@ func anyOf(node *yaml.Node, ctx *parseContext, alternates ...loader[any]) (any, 
 		}
 		failures = append(failures, err)
 	}
+	if failure := classFailure(node, failures); failure != nil {
+		return nil, failure
+	}
 	return nil, newError(node, ctx, "no alternative matched", failures...)
+}
+
+func classFailure(node *yaml.Node, failures []error) error {
+	class := fieldNode(node, "class")
+	if class == nil {
+		return nil
+	}
+	for _, failure := range failures {
+		if invalid, ok := failure.(*ValidationError); ok && invalid.Record == class.Value {
+			return invalid
+		}
+	}
+	return nil
 }

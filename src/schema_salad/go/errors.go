@@ -13,6 +13,7 @@ type ValidationError struct {
 	Column  int
 	Message string
 	Causes  []error
+	Record  string
 }
 
 func (e *ValidationError) Error() string {
@@ -27,7 +28,7 @@ func (e *ValidationError) Unwrap() []error {
 	return e.Causes
 }
 
-func newError(node *yaml.Node, ctx *parseContext, message string, causes ...error) error {
+func newError(node *yaml.Node, ctx *parseContext, message string, causes ...error) *ValidationError {
 	return &ValidationError{
 		File:    ctx.file,
 		Line:    node.Line,

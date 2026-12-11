@@ -153,3 +153,10 @@ def test_cwl_gen(tmp_path: Path) -> None:
     documents = Path(str(get_data("tests/test_real_cwl")))
     shutil.copytree(documents, tmp_path, dirs_exist_ok=True)
     check_go(tmp_path, "tests/go_tests/cwl_test.go")
+
+
+def test_error_messages_gen(tmp_path: Path) -> None:
+    """End to end test of Go generator using invalid CWL documents."""
+    go_codegen("tests/test_schema/CommonWorkflowLanguage.yml", tmp_path)
+    shutil.copytree(str(get_data("tests/test_schema")), tmp_path, dirs_exist_ok=True)
+    check_go(tmp_path, "tests/go_tests/errors_test.go")

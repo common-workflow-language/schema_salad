@@ -135,7 +135,9 @@ func (r *recordReader) finish(typeName string) (map[string]any, error) {
 		extensions[name] = value
 	}
 	if r.failures != nil {
-		return nil, newError(r.node, r.ctx, "invalid "+typeName, r.failures...)
+		failure := newError(r.node, r.ctx, "invalid "+typeName, r.failures...)
+		failure.Record = typeName
+		return nil, failure
 	}
 	return extensions, nil
 }
