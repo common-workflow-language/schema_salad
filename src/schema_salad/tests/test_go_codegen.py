@@ -1,5 +1,6 @@
 """Test Go code generation."""
 
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -13,6 +14,8 @@ from schema_salad.main import main
 from .util import get_data
 
 pytestmark = pytest.mark.skipif(shutil.which("go") is None, reason="Go is not installed")
+
+EXPORTED = re.compile(r"^(func (\([^)]*\) )?|type )[A-Z]")
 
 
 def test_record_gen(tmp_path: Path) -> None:
@@ -28,6 +31,13 @@ def test_basket_gen(tmp_path: Path) -> None:
     """End to end test of Go generator using the basket schema."""
     go_codegen("tests/basket_schema.yml", tmp_path)
     types = (tmp_path / "types.go").read_text()
+    for source in tmp_path.glob("*.go"):
+        lines = source.read_text().splitlines()
+        for above, line in zip(lines, lines[1:]):
+            declared = EXPORTED.match(line)
+            if declared:
+                assert above.startswith("//"), line
+    assert "\n// Package salad " in (tmp_path / "document.go").read_text()
     assert "// Auto-generated interface for " in types
     assert "// Auto-generated class implementation for " in types
     shutil.copy(get_data("tests/basket.yml"), tmp_path)
@@ -118,6 +128,7 @@ def test_reserved_package_name(tmp_path: Path) -> None:
     """End to end test of Go generator using a Go keyword as the package name."""
     go_codegen("tests/go_tests/record.yml", tmp_path, "--codegen-package", "example.com/go")
     assert "\npackage saladgo\n" in (tmp_path / "types.go").read_text()
+    assert "\n// Package saladgo " in (tmp_path / "document.go").read_text()
 
 
 def test_examples_without_valid_documents(tmp_path: Path) -> None:

@@ -7,6 +7,7 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
+// ValidationError describes why part of a document is invalid.
 type ValidationError struct {
 	File    string
 	Line    int
@@ -16,6 +17,7 @@ type ValidationError struct {
 	Record  string
 }
 
+// Error returns the position and message of the error and of its causes.
 func (e *ValidationError) Error() string {
 	text := fmt.Sprintf("%s:%d:%d: %s", e.File, e.Line, e.Column, e.Message)
 	for _, cause := range e.Causes {
@@ -24,6 +26,7 @@ func (e *ValidationError) Error() string {
 	return text
 }
 
+// Unwrap returns the causes of the error.
 func (e *ValidationError) Unwrap() []error {
 	return e.Causes
 }

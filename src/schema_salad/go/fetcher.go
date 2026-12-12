@@ -11,22 +11,26 @@ import (
 	"time"
 )
 
+// Fetcher reads referenced documents and checks that links exist.
 type Fetcher interface {
 	FetchText(uri string) ([]byte, error)
 	CheckExists(uri string) bool
 }
 
+// DefaultFetcher is a Fetcher for file, http and https URIs.
 type DefaultFetcher struct {
 	Client    *http.Client
 	reachable sync.Map
 }
 
+// NewDefaultFetcher returns a DefaultFetcher whose requests time out after 30 seconds.
 func NewDefaultFetcher() *DefaultFetcher {
 	return &DefaultFetcher{Client: &http.Client{Timeout: 30 * time.Second}}
 }
 
 var defaultFetcher = NewDefaultFetcher()
 
+// FetchText returns the content at uri.
 func (f *DefaultFetcher) FetchText(uri string) ([]byte, error) {
 	parsed, err := url.Parse(uri)
 	if err != nil {
@@ -46,6 +50,7 @@ func (f *DefaultFetcher) FetchText(uri string) ([]byte, error) {
 	return io.ReadAll(response.Body)
 }
 
+// CheckExists reports whether uri exists. It assumes URIs of schemes other than file, http and https exist.
 func (f *DefaultFetcher) CheckExists(uri string) bool {
 	parsed, err := url.Parse(uri)
 	if err != nil {

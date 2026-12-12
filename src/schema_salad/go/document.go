@@ -1,3 +1,4 @@
+// Package salad loads, validates and saves documents of a Schema Salad schema.
 package salad
 
 import (
@@ -8,6 +9,7 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
+// LoadDocument reads and validates the document at path.
 func LoadDocument(path string) (any, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -16,10 +18,12 @@ func LoadDocument(path string) (any, error) {
 	return LoadDocumentBytes(data, path)
 }
 
+// LoadDocumentBytes validates data, resolving its references against file.
 func LoadDocumentBytes(data []byte, file string) (any, error) {
 	return LoadDocumentWithFetcher(data, file, defaultFetcher)
 }
 
+// LoadDocumentWithFetcher is like LoadDocumentBytes, but uses fetcher for references.
 func LoadDocumentWithFetcher(data []byte, file string, fetcher Fetcher) (any, error) {
 	uri, err := documentURI(file)
 	if err != nil {

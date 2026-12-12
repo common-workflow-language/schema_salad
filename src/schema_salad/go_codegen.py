@@ -342,6 +342,7 @@ class GoCodeGen(CodeGenBase):
         clause = f"package {self.package}\n"
         for source in files("schema_salad").joinpath("go").iterdir():
             content = source.read_text("utf-8").replace("package salad\n", clause, 1)
+            content = content.replace("// Package salad ", f"// Package {self.package} ", 1)
             if source.name.endswith(".go"):
                 content = f"{self.header}\n{content}"
             self.write_file(source.name, content)

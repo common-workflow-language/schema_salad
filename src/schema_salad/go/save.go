@@ -20,6 +20,7 @@ type saveable interface {
 	save(baseURI string, relativeURIs bool, top bool) map[string]any
 }
 
+// Save converts a loaded document back into maps, lists and scalar values.
 func Save(value any, baseURI string, relativeURIs bool) any {
 	return saveValue(value, baseURI, relativeURIs, true)
 }
