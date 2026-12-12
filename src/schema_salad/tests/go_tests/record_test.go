@@ -1,6 +1,9 @@
 package salad
 
 import (
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
@@ -13,6 +16,20 @@ func TestLoadRecord(t *testing.T) {
 	}
 	record := loaded.(*Record)
 	if record.Name != "a" || record.Count != 2 || record.Ratio != 1.5 || !record.Active {
+		t.Fatalf("unexpected record %+v", record)
+	}
+}
+
+func TestLoadRecordFromURL(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+		io.WriteString(writer, "name: a\ncount: 2\nratio: 1.5\nactive: true\nscores: []\n")
+	}))
+	defer server.Close()
+	loaded, err := LoadDocument(server.URL + "/ok.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if record := loaded.(*Record); record.Name != "a" {
 		t.Fatalf("unexpected record %+v", record)
 	}
 }

@@ -5,13 +5,18 @@ import (
 	"errors"
 	"net/url"
 	"os"
+	"strings"
 
 	"go.yaml.in/yaml/v3"
 )
 
-// LoadDocument reads and validates the document at path.
+// LoadDocument reads and validates the document at path, which may be a URL.
 func LoadDocument(path string) (any, error) {
-	data, err := os.ReadFile(path)
+	read := os.ReadFile
+	if strings.Contains(path, "://") {
+		read = defaultFetcher.FetchText
+	}
+	data, err := read(path)
 	if err != nil {
 		return nil, err
 	}
