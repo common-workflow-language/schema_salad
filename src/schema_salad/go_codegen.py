@@ -419,7 +419,7 @@ class GoCodeGen(CodeGenBase):
             self.add_vocab(shortname(symbol), symbol)
             value = avro_field_name(symbol)
             constants[typename + self.safe_name(value)] = value
-        comment = doc_to_comment(name, "Auto-generated enumeration for", doc)
+        comment = doc_to_comment(name, f"{typename} represents", doc)
         self.enums[typename] = enum(typename, comment, constants)
         arguments = ", ".join(constants)
         return self.declare_type(
@@ -465,8 +465,8 @@ class GoCodeGen(CodeGenBase):
         self.id_field = ""
         self.current_class_is_abstract = abstract
         self.current_parents = [self.safe_name(shortname(parent)) for parent in extends]
-        kind = "interface" if abstract else "class implementation"
-        self.class_comment = doc_to_comment(classname, f"Auto-generated {kind} for", doc)
+        summary = f"{self.safe_name(shortname(classname))} represents"
+        self.class_comment = doc_to_comment(classname, summary, doc)
 
     def declare_id_field(
         self,
@@ -511,7 +511,7 @@ class GoCodeGen(CodeGenBase):
     ) -> None:
         """Add a field to the current class."""
         key = shortname(name)
-        comment = doc_to_comment(name, "Property", doc, "\t")
+        comment = doc_to_comment(name, f"{self.safe_name(key)} represents", doc, "\t")
         self.fields.append(
             GoField(self.safe_name(key), key, go_type, loader, comment, helper, saver)
         )
