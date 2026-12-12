@@ -11,7 +11,7 @@ from .codegen_base import CodeGenBase, TypeDef
 from .exceptions import SchemaException
 from .schema import avro_field_name, shortname
 
-GO_VERSION: Final = "1.22"
+GO_VERSION: Final = "1.23"
 
 YAML_MODULE: Final = "go.yaml.in/yaml/v3"
 
