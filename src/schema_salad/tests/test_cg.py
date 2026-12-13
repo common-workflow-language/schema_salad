@@ -220,7 +220,7 @@ def test_load_by_yaml_metaschema(metaschema_pre: Any) -> None:
     doc = cg_metaschema.load_document_by_yaml(
         yaml_doc,
         path.as_uri(),
-        None,
+        LoadingOptions(fileuri=path.as_uri(), no_link_check=True),
     )
     saved = [d.save(relative_uris=False) for d in doc]
     assert saved == JsonDiffMatcher(metaschema_pre)
