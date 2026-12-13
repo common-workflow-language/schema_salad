@@ -335,10 +335,9 @@ class _UnionLoader(Loader):
             try:
                 return t.load(doc, baseuri, loadingOptions, docRoot=docRoot, lc=lc)
             except ValidationException as e:
-                if (
-                    isinstance(t, _ArrayLoader)
-                    and len(self.alternates) > 1
-                    and not isinstance(doc, list)
+                if len(self.alternates) > 1 and isinstance(t, _ArrayLoader) != (
+                    isinstance(doc, list)
+                    and any(isinstance(a, _ArrayLoader) for a in self.alternates)
                 ):
                     continue
                 if isinstance(doc, (CommentedMap, dict)):

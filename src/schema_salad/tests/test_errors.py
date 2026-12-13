@@ -424,6 +424,6 @@ def test_schemas_type() -> None:
 
 
 def test_union_keeps_array_errors() -> None:
-    document = "- name: Broken\n  type: record\n  fields: 1\n"
-    with pytest.raises(ValidationException, match="array item is invalid"):
+    document = "- name: Broken\n  type: record\n  doc: [5]\n"
+    with pytest.raises(ValidationException, match="Expected a <class 'str'> but got int"):
         load_document_by_string(document, "file:///broken.yml")
