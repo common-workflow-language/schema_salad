@@ -118,6 +118,7 @@ class DefaultFetcher(MemoryCachingFetcher):
                 raise ValidationException(f"Unsupported scheme in url: {url}")
 
     def check_exists(self, url: str, timeout: float | None = None) -> bool:
+        """Check if the given resource exists."""
         if url in self.cache:
             return True
 

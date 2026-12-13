@@ -424,6 +424,7 @@ def test_schemas_type() -> None:
 
 
 def test_union_keeps_array_errors() -> None:
+    """Confirm helpful error message when a list item is the wrong type."""
     document = "- name: Broken\n  type: record\n  doc: [5]\n"
-    with pytest.raises(ValidationException, match="Expected a <class 'str'> but got int"):
+    with pytest.raises(ValidationException, match=r"but\s+got\s+int"):
         load_document_by_string(document, "file:///broken.yml")

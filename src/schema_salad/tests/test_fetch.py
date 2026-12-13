@@ -97,10 +97,11 @@ def test_cache() -> None:
 
 
 def test_check_exists_retries(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Confirm a link check is retried after a connection error."""
     timeouts: list[float] = []
 
-    def head(url: str, allow_redirects: bool, timeout: float) -> requests.Response:
-        timeouts.append(timeout)
+    def head(*_: object, **kwargs: float) -> requests.Response:
+        timeouts.append(kwargs["timeout"])
         if len(timeouts) == 1:
             raise requests.ConnectionError
         response = requests.Response()
