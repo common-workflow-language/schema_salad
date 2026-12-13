@@ -128,7 +128,10 @@ class DefaultFetcher(MemoryCachingFetcher):
                 if self.session is None:
                     raise ValidationException(f"Can't check {scheme} URL, session is None")
                 try:
-                    resp: Final = self.session.head(url, allow_redirects=True, timeout=30)
+                    try:
+                        resp = self.session.head(url, allow_redirects=True, timeout=30)
+                    except requests.ConnectionError:
+                        resp = self.session.head(url, allow_redirects=True, timeout=30)
                     resp.raise_for_status()
                 except Exception:
                     return False

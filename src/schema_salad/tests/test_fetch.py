@@ -1,10 +1,11 @@
 import os
+from unittest.mock import Mock
 from urllib.parse import urljoin, urlsplit
 
 import pytest
 import requests
 
-from schema_salad.fetcher import Fetcher
+from schema_salad.fetcher import DefaultFetcher, Fetcher
 from schema_salad.ref_resolver import Loader, file_uri
 from schema_salad.utils import CacheType
 
@@ -94,3 +95,9 @@ def test_cache() -> None:
     print(loader.cache)
     assert {"hello": "foo"} == loader.resolve_ref("foo.txt")[0]
     assert loader.check_exists(foo)
+
+
+def test_check_exists_retries() -> None:
+    session = Mock(spec=requests.Session)
+    session.head.side_effect = [requests.ConnectionError, Mock()]
+    assert DefaultFetcher({}, session).check_exists("https://example.com/a")
