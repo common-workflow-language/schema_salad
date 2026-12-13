@@ -8,6 +8,7 @@ import schema_salad
 import schema_salad.main
 from schema_salad.avro.schema import Names
 from schema_salad.exceptions import ValidationException
+from schema_salad.metaschema import load_document_by_string
 from schema_salad.ref_resolver import Loader
 from schema_salad.schema import load_and_validate, load_schema
 from schema_salad.sourceline import cmap
@@ -420,3 +421,10 @@ def test_schemas_type() -> None:
             ),
             "",
         )
+
+
+def test_union_keeps_array_errors() -> None:
+    """Confirm helpful error message when a list item is the wrong type."""
+    document = "- name: Broken\n  type: record\n  doc: [5]\n"
+    with pytest.raises(ValidationException, match=r"but\s+got\s+int"):
+        load_document_by_string(document, "file:///broken.yml")
