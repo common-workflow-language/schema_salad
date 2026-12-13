@@ -80,7 +80,7 @@ class DefaultFetcher(MemoryCachingFetcher):
                     headers = {}
                     if content_types:
                         headers["Accept"] = ", ".join(content_types) + ", */*;q=0.8"
-                    resp: Final = self.session.get(url, headers=headers)
+                    resp: Final = self.session.get(url, headers=headers, timeout=30)
                     resp.raise_for_status()
                 except Exception as e:
                     raise ValidationException(f"Error fetching {url}: {e}") from e
@@ -128,7 +128,7 @@ class DefaultFetcher(MemoryCachingFetcher):
                 if self.session is None:
                     raise ValidationException(f"Can't check {scheme} URL, session is None")
                 try:
-                    resp: Final = self.session.head(url, allow_redirects=True)
+                    resp: Final = self.session.head(url, allow_redirects=True, timeout=30)
                     resp.raise_for_status()
                 except Exception:
                     return False
