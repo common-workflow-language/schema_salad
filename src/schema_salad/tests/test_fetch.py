@@ -1,5 +1,4 @@
 import os
-from unittest.mock import Mock
 from urllib.parse import urljoin, urlsplit
 
 import pytest
@@ -97,7 +96,18 @@ def test_cache() -> None:
     assert loader.check_exists(foo)
 
 
-def test_check_exists_retries() -> None:
-    session = Mock(spec=requests.Session)
-    session.head.side_effect = [requests.ConnectionError, Mock()]
-    assert DefaultFetcher({}, session).check_exists("https://example.com/a")
+def test_check_exists_retries(monkeypatch: pytest.MonkeyPatch) -> None:
+    timeouts: list[float] = []
+
+    def head(url: str, allow_redirects: bool, timeout: float) -> requests.Response:
+        timeouts.append(timeout)
+        if len(timeouts) == 1:
+            raise requests.ConnectionError
+        response = requests.Response()
+        response.status_code = 200
+        return response
+
+    session = requests.Session()
+    monkeypatch.setattr(session, "head", head)
+    assert DefaultFetcher({}, session).check_exists("https://example.com/a", timeout=30)
+    assert timeouts == [30, 30]

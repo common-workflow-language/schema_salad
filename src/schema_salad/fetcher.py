@@ -64,7 +64,9 @@ class DefaultFetcher(MemoryCachingFetcher):
         super().__init__(cache)
         self.session: Final = session
 
-    def fetch_text(self, url: str, content_types: list[str] | None = None) -> str:
+    def fetch_text(
+        self, url: str, content_types: list[str] | None = None, timeout: float | None = None
+    ) -> str:
         """Retrieve the given resource as a string."""
         result: Final = self.cache.get(url, None)
         if isinstance(result, str):
@@ -80,7 +82,7 @@ class DefaultFetcher(MemoryCachingFetcher):
                     headers = {}
                     if content_types:
                         headers["Accept"] = ", ".join(content_types) + ", */*;q=0.8"
-                    resp: Final = self.session.get(url, headers=headers, timeout=30)
+                    resp: Final = self.session.get(url, headers=headers, timeout=timeout)
                     resp.raise_for_status()
                 except Exception as e:
                     raise ValidationException(f"Error fetching {url}: {e}") from e
@@ -115,7 +117,7 @@ class DefaultFetcher(MemoryCachingFetcher):
             case _:
                 raise ValidationException(f"Unsupported scheme in url: {url}")
 
-    def check_exists(self, url: str) -> bool:
+    def check_exists(self, url: str, timeout: float | None = None) -> bool:
         if url in self.cache:
             return True
 
@@ -129,9 +131,9 @@ class DefaultFetcher(MemoryCachingFetcher):
                     raise ValidationException(f"Can't check {scheme} URL, session is None")
                 try:
                     try:
-                        resp = self.session.head(url, allow_redirects=True, timeout=30)
+                        resp = self.session.head(url, allow_redirects=True, timeout=timeout)
                     except requests.ConnectionError:
-                        resp = self.session.head(url, allow_redirects=True, timeout=30)
+                        resp = self.session.head(url, allow_redirects=True, timeout=timeout)
                     resp.raise_for_status()
                 except Exception:
                     return False
