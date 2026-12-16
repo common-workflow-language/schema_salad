@@ -1,0 +1,25 @@
+- name: Record
+  type: record
+  documentRoot: true
+  doc: |
+    A record of primitive fields.
+
+    * **count**: how many
+        there are.
+  fields:
+    name:
+      type: string
+      doc: The name of the record.
+    count: int
+    ratio: float
+    active: boolean
+    label: string?
+    extra: Any?
+    size: int?
+    tags: string[]?
+    scores: float[]
+    color:
+      type:
+        - "null"
+        - type: enum
+          symbols: [light_red, green]

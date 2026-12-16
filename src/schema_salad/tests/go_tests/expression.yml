@@ -1,0 +1,13 @@
+$base: "https://w3id.org/cwl/cwl#"
+$graph:
+  - name: Expression
+    type: enum
+    symbols: [ExpressionPlaceholder]
+  - name: Step
+    type: record
+    documentRoot: true
+    fields:
+      - name: when
+        type: ["null", Expression]
+      - name: valueFrom
+        type: Expression
