@@ -598,7 +598,7 @@ class Loader:
                     and "$include" not in idmapFieldValue
                 ):
                     ls = CommentedSeq()
-                    for k in sorted(idmapFieldValue.keys()):
+                    for k in idmapFieldValue.keys():
                         val = idmapFieldValue[k]
                         v: CommentedMap | None = None
                         if not isinstance(val, CommentedMap):

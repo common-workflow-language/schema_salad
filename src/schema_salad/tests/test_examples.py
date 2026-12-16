@@ -215,6 +215,47 @@ def test_idmap() -> None:
     assert {"n": 9} == ra["other"]
 
 
+def test_idmap_preserves_document_order() -> None:
+    """_resolve_idmap must keep the original key order, not sort it alphabetically.
+
+    Regression test: a mapSubject field given as a mapping (e.g. CWL's
+    ``steps:``) was being expanded into a list sorted alphabetically by key,
+    discarding the order the keys appeared in the source document. See
+    https://github.com/common-workflow-language/cwl-utils/issues/326
+    """
+    ldr = Loader({})
+    ldr.add_context(
+        {
+            "steps": {"mapSubject": "id"},
+            "id": "@id",
+        }
+    )
+
+    # Build "steps" as a CommentedMap directly: cmap() itself sorts a plain
+    # dict's keys when converting it, same as the bug under test, so a plain
+    # dict here would mask the fix. A CommentedMap already has a real key
+    # order (as YAML parsing of an actual file would produce) and cmap()
+    # preserves it unchanged.
+    steps = CommentedMap(
+        [
+            ("XTandem_01", {"n": 1}),
+            ("ProteinProphet_02", {"n": 2}),
+            ("XTandem_03", {"n": 3}),
+            ("StPeter_04", {"n": 4}),
+        ]
+    )
+    for key in steps:
+        steps.lc.add_kv_line_col(key, [0, 0, 0, 0])
+    steps.lc.filename = "test"
+
+    ra, _ = ldr.resolve_all(
+        cmap({"id": "stuff", "steps": steps}),
+        "http://example2.com/",
+    )
+    assert isinstance(ra, CommentedMap)
+    assert [step["n"] for step in ra["steps"]] == [1, 2, 3, 4]
+
+
 def test_scoped_ref() -> None:
     ldr = Loader({})
     ldr.add_context(
