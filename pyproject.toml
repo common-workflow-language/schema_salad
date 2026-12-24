@@ -69,7 +69,7 @@ dynamic = ["version"]
 
 [project.optional-dependencies]
 mypy = [
-  "mypy==2.4.1",
+  "mypy==2.5.0",
   "black>=26.10.1,<26.11",
   "types-requests",
   "types-dataclasses",
